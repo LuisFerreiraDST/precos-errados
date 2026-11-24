@@ -1,0 +1,2 @@
+# Um URL de produto por linha. Linhas com # são ignoradas.
+https://www.radiopopular.pt/produto/frigideira-tefal-delicious-24cm

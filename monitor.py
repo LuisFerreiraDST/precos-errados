@@ -1,0 +1,248 @@
+#!/usr/bin/env python3
+"""
+Monitor de preços "errados" (a favor do comprador) na Worten, Radio Popular e Fnac.
+
+Comandos:
+  python monitor.py adicionar URL [URL ...]          junta produtos à lista de vigilância
+  python monitor.py descobrir-worten tv iphone ...   procura produtos Worten no sitemap por palavras
+  python monitor.py descobrir-rp [URL_PAGINA ...]     junta produtos ligados a páginas da Radio Popular
+  python monitor.py verificar                        lê preços, guarda histórico e envia avisos
+  python monitor.py listar                           mostra produtos vigiados e último preço
+  python monitor.py testar-aviso                     envia uma mensagem de teste
+"""
+from __future__ import annotations
+
+import argparse
+import random
+import re
+import sqlite3
+import sys
+import time
+import tomllib
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from urllib.parse import urlparse
+
+import requests
+
+from deteccao import Alerta, avaliar
+from lojas import ErroLeitura, LEITORES, Produto, ler_produto
+from notificar import enviar
+
+PASTA = Path(__file__).resolve().parent
+CONFIG_PADRAO = {
+    "base_dados": "precos.db",
+    "pausa_segundos": 4.0,            # espera entre pedidos à mesma loja (seja simpático)
+    "queda_historico": 0.45,          # alerta se cair >= 45% face à mediana recente
+    "desconto_referencia": 0.70,      # alerta se >= 70% abaixo do PVPR
+    "diferenca_entre_lojas": 0.50,    # alerta se >= 50% abaixo de outra loja (mesmo EAN)
+    "min_observacoes": 2,
+    "janela_historico": 10,
+    "preco_minimo_produto": 30.0,     # ignora produtos baratos (evita ruído)
+    "horas_entre_alertas_repetidos": 24,
+    "telegram_bot_token": "",
+    "telegram_chat_id": "",
+    "ntfy_topic": "",
+}
+CABECALHOS = {
+    "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36",
+    "Accept-Language": "pt-PT,pt;q=0.9",
+}
+
+
+def carregar_config(caminho: Path) -> dict:
+    cfg = dict(CONFIG_PADRAO)
+    if caminho.exists():
+        cfg.update(tomllib.loads(caminho.read_text(encoding="utf-8")))
+    return cfg
+
+
+def abrir_bd(cfg: dict) -> sqlite3.Connection:
+    caminho = Path(cfg["base_dados"])
+    if not caminho.is_absolute():
+        caminho = PASTA / caminho
+    db = sqlite3.connect(caminho)
+    db.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS produtos (
+            url TEXT PRIMARY KEY, loja TEXT, nome TEXT, ean TEXT,
+            ativo INTEGER DEFAULT 1, erros_seguidos INTEGER DEFAULT 0, criado TEXT);
+        CREATE TABLE IF NOT EXISTS precos (
+            url TEXT, quando TEXT, preco REAL, preco_referencia REAL);
+        CREATE INDEX IF NOT EXISTS i_precos ON precos(url, quando);
+        CREATE TABLE IF NOT EXISTS alertas (url TEXT, quando TEXT, preco REAL, motivo TEXT);
+        """
+    )
+    return db
+
+
+def agora() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def loja_de(url: str) -> str | None:
+    host = urlparse(url).netloc.lower()
+    for nome in ("worten", "radiopopular", "fnac"):
+        if nome in host:
+            return nome
+    return None
+
+
+def adicionar(db: sqlite3.Connection, urls: list[str]) -> int:
+    n = 0
+    for u in urls:
+        u = u.strip().split("?")[0].split("#")[0]
+        if not u or urlparse(u).netloc.lower() not in LEITORES:
+            print(f"[ignorado] {u}")
+            continue
+        cur = db.execute("INSERT OR IGNORE INTO produtos(url, loja, criado) VALUES (?,?,?)", (u, loja_de(u), agora()))
+        n += cur.rowcount
+    db.commit()
+    return n
+
+
+# ------------------------------------------------------------------ descoberta
+def descobrir_worten(sessao, palavras: list[str], max_sitemaps: int, max_produtos: int) -> list[str]:
+    indice = sessao.get("https://www.worten.pt/_/sitemap/sitemap_index_wortenpt.xml", timeout=30).text
+    sitemaps = re.findall(r"<loc>([^<]+)</loc>", indice)[:max_sitemaps]
+    palavras = [p.lower() for p in palavras]
+    encontrados: list[str] = []
+    for i, sm in enumerate(sitemaps, 1):
+        print(f"  sitemap {i}/{len(sitemaps)} ...", file=sys.stderr)
+        try:
+            xml = sessao.get(sm, timeout=60).text
+        except requests.RequestException as e:
+            print(f"  falhou {sm}: {e}", file=sys.stderr)
+            continue
+        for u in re.findall(r"<loc>(https://www\.worten\.pt/produtos/[^<]+)</loc>", xml):
+            slug = u.rsplit("/", 1)[-1]
+            # slugs com "mrkean" são de vendedores externos (marketplace)
+            if all(p in slug for p in palavras):
+                encontrados.append(u)
+                if len(encontrados) >= max_produtos:
+                    return encontrados
+        time.sleep(1)
+    return encontrados
+
+
+def descobrir_rp(sessao, paginas: list[str]) -> list[str]:
+    paginas = paginas or ["https://www.radiopopular.pt/"]
+    urls: set[str] = set()
+    for pg in paginas:
+        h = sessao.get(pg, timeout=30).text
+        for slug in re.findall(r'href="(?:https://www\.radiopopular\.pt)?/produto/([a-z0-9-]+)"', h):
+            urls.add(f"https://www.radiopopular.pt/produto/{slug}")
+        time.sleep(1)
+    return sorted(urls)
+
+
+# ------------------------------------------------------------------ verificação
+def verificar(db: sqlite3.Connection, cfg: dict, sessao, limite: int | None) -> None:
+    linhas = db.execute("SELECT url FROM produtos WHERE ativo=1 ORDER BY loja, url").fetchall()
+    urls = [r[0] for r in linhas][: limite or None]
+    print(f"A verificar {len(urls)} produtos…")
+    alertas: list[Alerta] = []
+    ultimo_pedido: dict[str, float] = {}
+    ok = falhas = 0
+
+    for url in urls:
+        loja = loja_de(url)
+        espera = cfg["pausa_segundos"] - (time.time() - ultimo_pedido.get(loja, 0))
+        if espera > 0:
+            time.sleep(espera + random.uniform(0, 1))
+        ultimo_pedido[loja] = time.time()
+
+        try:
+            r = sessao.get(url, timeout=30)
+            if r.status_code == 404:
+                db.execute("UPDATE produtos SET ativo=0 WHERE url=?", (url,))
+                continue
+            r.raise_for_status()
+            p = ler_produto(url, r.text)
+        except (requests.RequestException, ErroLeitura, ValueError) as e:
+            falhas += 1
+            db.execute("UPDATE produtos SET erros_seguidos=erros_seguidos+1 WHERE url=?", (url,))
+            db.execute("UPDATE produtos SET ativo=0 WHERE url=? AND erros_seguidos>=5", (url,))
+            print(f"[erro] {url}: {e}")
+            continue
+        ok += 1
+
+        historico = [x[0] for x in db.execute("SELECT preco FROM precos WHERE url=? ORDER BY quando", (url,))]
+        outros = []
+        if p.ean:
+            outros = db.execute(
+                """SELECT pr.loja, pc.preco FROM produtos pr
+                   JOIN precos pc ON pc.url = pr.url
+                   WHERE pr.ean=? AND pr.loja<>? AND pc.quando = (SELECT MAX(quando) FROM precos WHERE url=pr.url)""",
+                (p.ean, p.loja),
+            ).fetchall()
+
+        db.execute(
+            "UPDATE produtos SET nome=?, ean=COALESCE(?, ean), erros_seguidos=0 WHERE url=?", (p.nome, p.ean, url)
+        )
+        db.execute("INSERT INTO precos VALUES (?,?,?,?)", (url, agora(), p.preco, p.preco_referencia))
+
+        for a in avaliar(p, historico, outros, cfg):
+            if not ja_avisado(db, url, p.preco, cfg):
+                alertas.append(a)
+                db.execute("INSERT INTO alertas VALUES (?,?,?,?)", (url, agora(), p.preco, a.motivo))
+                break  # um aviso por produto chega
+        db.commit()
+
+    print(f"Lidos: {ok}  Falhas: {falhas}  Alertas: {len(alertas)}")
+    enviar(alertas, cfg)
+
+
+def ja_avisado(db, url: str, preco: float, cfg: dict) -> bool:
+    desde = (datetime.now(timezone.utc) - timedelta(hours=cfg["horas_entre_alertas_repetidos"])).isoformat()
+    return db.execute(
+        "SELECT 1 FROM alertas WHERE url=? AND quando>=? AND ABS(preco-?)<0.01", (url, desde, preco)
+    ).fetchone() is not None
+
+
+def listar(db) -> None:
+    q = """SELECT p.loja, p.nome, pc.preco, p.url FROM produtos p
+           LEFT JOIN precos pc ON pc.url=p.url AND pc.quando=(SELECT MAX(quando) FROM precos WHERE url=p.url)
+           WHERE p.ativo=1 ORDER BY p.loja, p.nome"""
+    for loja, nome, preco, url in db.execute(q):
+        print(f"{loja:13} {preco if preco is not None else '—':>9}  {(nome or url)[:80]}")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--config", default=str(PASTA / "config.toml"))
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    a = sub.add_parser("adicionar"); a.add_argument("urls", nargs="*"); a.add_argument("--ficheiro")
+    w = sub.add_parser("descobrir-worten"); w.add_argument("palavras", nargs="+")
+    w.add_argument("--max-sitemaps", type=int, default=20); w.add_argument("--max", type=int, default=300)
+    rp = sub.add_parser("descobrir-rp"); rp.add_argument("paginas", nargs="*")
+    v = sub.add_parser("verificar"); v.add_argument("--limite", type=int)
+    sub.add_parser("listar"); sub.add_parser("testar-aviso")
+    args = ap.parse_args()
+
+    cfg = carregar_config(Path(args.config))
+    db = abrir_bd(cfg)
+    sessao = requests.Session()
+    sessao.headers.update(CABECALHOS)
+
+    if args.cmd == "adicionar":
+        urls = list(args.urls)
+        if args.ficheiro:
+            urls += [l for l in Path(args.ficheiro).read_text().splitlines() if l.strip() and not l.startswith("#")]
+        print(f"Adicionados {adicionar(db, urls)} produtos.")
+    elif args.cmd == "descobrir-worten":
+        urls = descobrir_worten(sessao, args.palavras, args.max_sitemaps, args.max)
+        print(f"Encontrados {len(urls)}; novos: {adicionar(db, urls)}")
+    elif args.cmd == "descobrir-rp":
+        urls = descobrir_rp(sessao, args.paginas)
+        print(f"Encontrados {len(urls)}; novos: {adicionar(db, urls)}")
+    elif args.cmd == "verificar":
+        verificar(db, cfg, sessao, args.limite)
+    elif args.cmd == "listar":
+        listar(db)
+    elif args.cmd == "testar-aviso":
+        enviar([Alerta(Produto("worten", "https://www.worten.pt", "Produto de teste", 49.99), "teste", 499.99)], cfg)
+
+
+if __name__ == "__main__":
+    main()

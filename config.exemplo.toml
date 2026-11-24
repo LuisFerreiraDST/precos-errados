@@ -1,0 +1,15 @@
+# Copie para config.toml e ajuste. Valores omitidos usam os padrões de monitor.py.
+
+pausa_segundos = 4.0            # espera entre pedidos à mesma loja
+queda_historico = 0.45          # aviso se o preço cair >= 45% face à mediana recente
+desconto_referencia = 0.70      # aviso se estiver >= 70% abaixo do PVPR (Radio Popular)
+diferenca_entre_lojas = 0.50    # aviso se estiver >= 50% abaixo de outra loja (mesmo EAN)
+min_observacoes = 2             # leituras anteriores necessárias antes de comparar com o histórico
+janela_historico = 10           # quantas leituras recentes entram na mediana
+preco_minimo_produto = 30.0     # ignora produtos cujo preço normal é inferior a isto
+horas_entre_alertas_repetidos = 24
+
+# Avisos (pode também usar variáveis de ambiente TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, NTFY_TOPIC)
+telegram_bot_token = ""
+telegram_chat_id = ""
+ntfy_topic = ""                 # ex.: "precos-errados-um-nome-dificil-de-adivinhar"
