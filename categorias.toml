@@ -1,0 +1,102 @@
+# Categorias varridas por `python monitor.py varrer`.
+# Cada página de listagem dá ~48 produtos (Worten) ou carrega mais com scroll (Radio Popular).
+# Na Worten, "seller_id=worten-1" deixa só produtos vendidos pela própria Worten
+# (sem marketplace). Retire esse parâmetro se também quiser vendedores externos.
+# max_paginas é opcional (padrão em config.toml). Na Radio Popular conta "scrolls",
+# e cada scroll carrega mais 12 produtos.
+# filtro (opcional) é uma expressão regular aplicada ao nome do produto, sem
+# distinguir maiúsculas. Serve para ficar só com Apple numa categoria mista.
+
+# ------------------------------------------------------------------ Worten: Apple
+[[categoria]]
+nome = "Worten - Apple (iPhone, iPad, Mac, Watch, AirPods)"
+url = "https://www.worten.pt/campanha/apple/produtos"
+max_paginas = 15
+
+# ----------------------------------------------------------------- Worten: Gaming
+[[categoria]]
+nome = "Worten - PlayStation"
+url = "https://www.worten.pt/gaming/playstation?seller_id=worten-1"
+
+[[categoria]]
+nome = "Worten - Nintendo Switch"
+url = "https://www.worten.pt/gaming/nintendo-switch?seller_id=worten-1"
+
+[[categoria]]
+nome = "Worten - Xbox"
+url = "https://www.worten.pt/gaming/xbox?seller_id=worten-1"
+
+[[categoria]]
+nome = "Worten - Desktops gaming"
+url = "https://www.worten.pt/gaming/gaming-pc/desktops-gaming"
+
+[[categoria]]
+nome = "Worten - Portáteis gaming"
+url = "https://www.worten.pt/gaming/gaming-pc/portateis-gaming?seller_id=worten-1"
+
+[[categoria]]
+nome = "Worten - Monitores gaming"
+url = "https://www.worten.pt/gaming/gaming-pc/monitores-gaming?seller_id=worten-1"
+
+[[categoria]]
+nome = "Worten - Acessórios gaming PC"
+url = "https://www.worten.pt/gaming/acessorios-gaming-pc?seller_id=worten-1"
+
+# ---------------------------------------------------------- Radio Popular: Apple
+[[categoria]]
+nome = "Radio Popular - iPhone e Apple Watch"
+url = "https://www.radiopopular.pt/categoria/comunicacoes?filters[manufacturer_name][]=APPLE"
+filtro = "^APPLE"
+max_paginas = 70
+
+[[categoria]]
+nome = "Radio Popular - iPad"
+url = "https://www.radiopopular.pt/categoria/tablets-e-acessorios"
+filtro = "^APPLE"
+max_paginas = 60
+
+[[categoria]]
+nome = "Radio Popular - Mac"
+url = "https://www.radiopopular.pt/categoria/computadores-portateis?filters[manufacturer_name][]=APPLE"
+filtro = "MACBOOK|APPLE"
+max_paginas = 15
+
+# --------------------------------------------------------- Radio Popular: Gaming
+[[categoria]]
+nome = "Radio Popular - Consolas"
+url = "https://www.radiopopular.pt/categoria/consolas-1"
+
+[[categoria]]
+nome = "Radio Popular - PlayStation"
+url = "https://www.radiopopular.pt/categoria/playstation"
+max_paginas = 40
+
+[[categoria]]
+nome = "Radio Popular - Nintendo"
+url = "https://www.radiopopular.pt/categoria/nintendo-1"
+max_paginas = 40
+
+[[categoria]]
+nome = "Radio Popular - Xbox"
+url = "https://www.radiopopular.pt/categoria/xbox-1"
+max_paginas = 20
+
+[[categoria]]
+nome = "Radio Popular - Desktop gaming"
+url = "https://www.radiopopular.pt/categoria/desktop-gaming-1"
+
+[[categoria]]
+nome = "Radio Popular - Monitores gaming"
+url = "https://www.radiopopular.pt/categoria/monitores-gaming"
+
+[[categoria]]
+nome = "Radio Popular - Ratos gaming"
+url = "https://www.radiopopular.pt/categoria/ratos-gaming-1"
+
+[[categoria]]
+nome = "Radio Popular - Headsets gaming"
+url = "https://www.radiopopular.pt/categoria/headset-gaming-1"
+
+[[categoria]]
+nome = "Radio Popular - Cadeiras gaming"
+url = "https://www.radiopopular.pt/categoria/cadeiras-gaming-1"

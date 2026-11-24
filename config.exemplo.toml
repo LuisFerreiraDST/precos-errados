@@ -8,6 +8,8 @@ min_observacoes = 2             # leituras anteriores necessárias antes de comp
 janela_historico = 10           # quantas leituras recentes entram na mediana
 preco_minimo_produto = 30.0     # ignora produtos cujo preço normal é inferior a isto
 horas_entre_alertas_repetidos = 24
+max_paginas = 10                # páginas de listagem por categoria (pode ser alterado em cada categoria)
+# chromium_executavel = ""      # só se o Playwright não encontrar o Chromium
 
 # Avisos (pode também usar variáveis de ambiente TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, NTFY_TOPIC)
 telegram_bot_token = ""

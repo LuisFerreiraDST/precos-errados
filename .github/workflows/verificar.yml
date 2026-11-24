@@ -1,7 +1,7 @@
 name: Verificar preços
 on:
   schedule:
-    - cron: "*/30 * * * *"   # de 30 em 30 minutos
+    - cron: "17 * * * *"   # de hora a hora (a varredura completa demora ~15 min)
   workflow_dispatch:
 permissions:
   contents: write
@@ -9,14 +9,14 @@ concurrency: verificar-precos
 jobs:
   verificar:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -r requirements.txt
-      - run: python monitor.py verificar
+      - run: pip install -r requirements.txt && playwright install --with-deps chromium
+      - run: python monitor.py varrer
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

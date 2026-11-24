@@ -1,0 +1,174 @@
+"""
+Leitura de preços diretamente das páginas de categoria (listagens), num browser.
+
+Worten e Radio Popular carregam as listagens por JavaScript, por isso usamos o
+Playwright para abrir a página como um visitante normal e ler os cartões de
+produto. Uma página de listagem dá dezenas de preços de uma vez.
+"""
+from __future__ import annotations
+
+import os
+import random
+import re
+from typing import Iterator
+from urllib.parse import parse_qsl, urlencode, urljoin, urlparse, urlunparse
+
+from lojas import Produto, _num
+
+USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36"
+
+_JS_WORTEN = r"""
+() => [...document.querySelectorAll('span[itemtype*="Offer"][itemid^="/produtos/"]')].map(o => {
+  const card = o.closest('[class*="product-card"]:not([class*="product-card__"])') || o.parentElement.parentElement;
+  const meta = o.querySelector('meta[itemprop="price"]');
+  const riscado = o.querySelector('.price__scratched-price');
+  const link = card.querySelector('a.product-card__link') || card.querySelector('a[href^="/produtos/"]');
+  const vendedor = card.querySelector('.product-card__seller b');
+  return {
+    url: o.getAttribute('itemid'),
+    preco: meta ? meta.getAttribute('content') : null,
+    riscado: riscado ? riscado.textContent : null,
+    nome: link ? link.innerText.trim() : '',
+    sku: link ? link.getAttribute('data-sku') : null,
+    vendedor: vendedor ? vendedor.innerText.trim() : null,
+  };
+})
+"""
+
+_JS_RP = r"""
+() => [...document.querySelectorAll('article[itemtype*="schema.org/Product"]')].map(a => {
+  const m = (sel) => { const e = a.querySelector(sel); return e ? (e.getAttribute('content') || e.innerText) : null; };
+  const link = a.querySelector('a[href*="/produto/"]');
+  const mp = a.textContent.match(/PVPR\*?\s*€?\s*(\d[\d.]*)(?:\s*,\s*(\d{2}))?/);
+  const pvpr = mp ? mp[1] + (mp[2] ? ',' + mp[2] : '') : null;
+  return {
+    url: link ? link.href : null,
+    nome: m('meta[itemprop="name"]'),
+    ean: m('meta[itemprop="gtin13"]'),
+    preco: m('[itemprop="price"]'),
+    pvpr: pvpr || null,
+    disponivel: (m('meta[itemprop="availability"]') || 'InStock').includes('InStock'),
+  };
+})
+"""
+
+
+def _com_parametro(url: str, **params) -> str:
+    partes = urlparse(url)
+    q = dict(parse_qsl(partes.query, keep_blank_values=True))
+    q.update({k: str(v) for k, v in params.items()})
+    return urlunparse(partes._replace(query=urlencode(q)))
+
+
+class Navegador:
+    """Um browser Chromium partilhado por toda a varredura."""
+
+    def __init__(self, executavel: str | None = None):
+        from playwright.sync_api import sync_playwright
+
+        self._pw = sync_playwright().start()
+        exe = executavel or os.environ.get("CHROMIUM_PATH") or None
+        self._browser = self._pw.chromium.launch(executable_path=exe)
+        self._ctx = self._browser.new_context(user_agent=USER_AGENT, locale="pt-PT", viewport={"width": 1366, "height": 900})
+        # Imagens e tipos de letra não são precisos: poupa banda à loja e a nós
+        self._ctx.route(
+            re.compile(r".*\.(png|jpe?g|webp|gif|svg|woff2?|mp4)(\?.*)?$", re.I), lambda r: r.abort()
+        )
+        self.pagina = self._ctx.new_page()
+
+    def fechar(self):
+        self._ctx.close()
+        self._browser.close()
+        self._pw.stop()
+
+
+# ---------------------------------------------------------------------------- Worten
+def listar_worten(nav: Navegador, url: str, max_paginas: int, pausa: float) -> Iterator[Produto]:
+    vistos: set[str] = set()
+    for n in range(1, max_paginas + 1):
+        alvo = url if n == 1 else _com_parametro(url, page=n)
+        resp = nav.pagina.goto(alvo, wait_until="domcontentloaded", timeout=60000)
+        if resp and resp.status >= 400:
+            print(f"  [worten] {alvo} -> HTTP {resp.status}")
+            return
+        try:
+            nav.pagina.wait_for_selector('span[itemtype*="Offer"][itemid^="/produtos/"]', timeout=20000)
+        except Exception:
+            return  # página sem produtos: acabou
+        nav.pagina.wait_for_timeout(1500)
+        novos = 0
+        for c in nav.pagina.evaluate(_JS_WORTEN):
+            if not c["preco"] or c["url"] in vistos:
+                continue
+            vistos.add(c["url"])
+            novos += 1
+            ref = None
+            if c["riscado"]:
+                try:
+                    ref = _num(c["riscado"])
+                except ValueError:
+                    pass
+            yield Produto(
+                loja="worten",
+                url=urljoin("https://www.worten.pt", c["url"]),
+                nome=c["nome"],
+                preco=float(c["preco"]),
+                preco_referencia=ref,
+            )
+        if novos == 0:
+            return
+        nav.pagina.wait_for_timeout(int((pausa + random.uniform(0, 1.5)) * 1000))
+
+
+# --------------------------------------------------------------------- Radio Popular
+def listar_radiopopular(nav: Navegador, url: str, max_paginas: int, pausa: float) -> Iterator[Produto]:
+    p = nav.pagina
+    resp = p.goto(url, wait_until="domcontentloaded", timeout=60000)
+    if resp and resp.status >= 400:
+        print(f"  [radiopopular] {url} -> HTTP {resp.status}")
+        return
+    try:
+        p.wait_for_selector('article[itemtype*="schema.org/Product"]', timeout=20000)
+    except Exception:
+        return
+    # A listagem carrega mais produtos (12 de cada vez) à medida que se faz scroll
+    total = p.evaluate("() => +(document.querySelector('[data-products-total]')?.dataset.productsTotal || 0)")
+    anterior = -1
+    for _ in range(max_paginas):
+        atual = p.locator('article[itemtype*="schema.org/Product"]').count()
+        if atual == anterior or (total and atual >= total):
+            break
+        anterior = atual
+        p.mouse.wheel(0, 20000)
+        p.wait_for_timeout(int((pausa / 2 + random.uniform(0.5, 1.5)) * 1000))
+
+    vistos: set[str] = set()
+    for c in p.evaluate(_JS_RP):
+        if not c["url"] or not c["preco"] or c["url"] in vistos:
+            continue
+        vistos.add(c["url"])
+        ref = None
+        if c.get("pvpr"):
+            try:
+                ref = _num(c["pvpr"])
+            except ValueError:
+                pass
+        yield Produto(
+            loja="radiopopular",
+            url=c["url"].split("?")[0],
+            nome=(c["nome"] or "").strip(),
+            preco=_num(c["preco"]),
+            preco_referencia=ref,
+            ean=c["ean"] or None,
+            disponivel=c["disponivel"],
+        )
+
+
+def listar(nav: Navegador, url: str, max_paginas: int, pausa: float) -> Iterator[Produto]:
+    host = urlparse(url).netloc
+    if "worten" in host:
+        yield from listar_worten(nav, url, max_paginas, pausa)
+    elif "radiopopular" in host:
+        yield from listar_radiopopular(nav, url, max_paginas, pausa)
+    else:
+        print(f"  listagens desta loja não são suportadas: {host}")

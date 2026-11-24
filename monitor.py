@@ -40,6 +40,8 @@ CONFIG_PADRAO = {
     "janela_historico": 10,
     "preco_minimo_produto": 30.0,     # ignora produtos baratos (evita ruído)
     "horas_entre_alertas_repetidos": 24,
+    "max_paginas": 10,                # páginas de listagem por categoria (Worten: 48 produtos/página)
+    "chromium_executavel": "",        # caminho para o Chromium, se o Playwright não o encontrar
     "telegram_bot_token": "",
     "telegram_chat_id": "",
     "ntfy_topic": "",
@@ -166,30 +168,68 @@ def verificar(db: sqlite3.Connection, cfg: dict, sessao, limite: int | None) -> 
             print(f"[erro] {url}: {e}")
             continue
         ok += 1
-
-        historico = [x[0] for x in db.execute("SELECT preco FROM precos WHERE url=? ORDER BY quando", (url,))]
-        outros = []
-        if p.ean:
-            outros = db.execute(
-                """SELECT pr.loja, pc.preco FROM produtos pr
-                   JOIN precos pc ON pc.url = pr.url
-                   WHERE pr.ean=? AND pr.loja<>? AND pc.quando = (SELECT MAX(quando) FROM precos WHERE url=pr.url)""",
-                (p.ean, p.loja),
-            ).fetchall()
-
-        db.execute(
-            "UPDATE produtos SET nome=?, ean=COALESCE(?, ean), erros_seguidos=0 WHERE url=?", (p.nome, p.ean, url)
-        )
-        db.execute("INSERT INTO precos VALUES (?,?,?,?)", (url, agora(), p.preco, p.preco_referencia))
-
-        for a in avaliar(p, historico, outros, cfg):
-            if not ja_avisado(db, url, p.preco, cfg):
-                alertas.append(a)
-                db.execute("INSERT INTO alertas VALUES (?,?,?,?)", (url, agora(), p.preco, a.motivo))
-                break  # um aviso por produto chega
+        alertas += registar(db, p, cfg)
         db.commit()
 
     print(f"Lidos: {ok}  Falhas: {falhas}  Alertas: {len(alertas)}")
+    enviar(alertas, cfg)
+
+
+def registar(db: sqlite3.Connection, p: Produto, cfg: dict) -> list[Alerta]:
+    """Guarda a leitura de preço, avalia-a e devolve os avisos novos (no máximo um)."""
+    url = p.url
+    historico = [x[0] for x in db.execute("SELECT preco FROM precos WHERE url=? ORDER BY quando", (url,))]
+    outros = []
+    if p.ean:
+        outros = db.execute(
+            """SELECT pr.loja, pc.preco FROM produtos pr
+               JOIN precos pc ON pc.url = pr.url
+               WHERE pr.ean=? AND pr.loja<>? AND pc.quando = (SELECT MAX(quando) FROM precos WHERE url=pr.url)""",
+            (p.ean, p.loja),
+        ).fetchall()
+
+    db.execute("INSERT OR IGNORE INTO produtos(url, loja, criado) VALUES (?,?,?)", (url, p.loja, agora()))
+    db.execute("UPDATE produtos SET nome=?, ean=COALESCE(?, ean), erros_seguidos=0 WHERE url=?", (p.nome, p.ean, url))
+    db.execute("INSERT INTO precos VALUES (?,?,?,?)", (url, agora(), p.preco, p.preco_referencia))
+
+    for a in avaliar(p, historico, outros, cfg):
+        if not ja_avisado(db, url, p.preco, cfg):
+            db.execute("INSERT INTO alertas VALUES (?,?,?,?)", (url, agora(), p.preco, a.motivo))
+            return [a]
+    return []
+
+
+def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list[str] | None) -> None:
+    from listagens import Navegador, listar
+
+    categorias = tomllib.loads(caminho_categorias.read_text(encoding="utf-8")).get("categoria", [])
+    if so:
+        categorias = [c for c in categorias if any(s.lower() in c["nome"].lower() for s in so)]
+    if not categorias:
+        print("Nenhuma categoria para varrer.")
+        return
+
+    alertas: list[Alerta] = []
+    lidos = 0
+    nav = Navegador(cfg.get("chromium_executavel") or None)
+    try:
+        for c in categorias:
+            n = 0
+            filtro = re.compile(c["filtro"], re.I) if c.get("filtro") else None
+            try:
+                for p in listar(nav, c["url"], c.get("max_paginas", cfg["max_paginas"]), cfg["pausa_segundos"]):
+                    if not p.disponivel or (filtro and not filtro.search(p.nome)):
+                        continue
+                    alertas += registar(db, p, cfg)
+                    n += 1
+            except Exception as e:  # uma categoria com problemas não pára as outras
+                print(f"[erro] {c['nome']}: {e}")
+            db.commit()
+            lidos += n
+            print(f"  {c['nome']}: {n} produtos", flush=True)
+    finally:
+        nav.fechar()
+    print(f"Total lido: {lidos}  Alertas: {len(alertas)}")
     enviar(alertas, cfg)
 
 
@@ -217,6 +257,8 @@ def main() -> None:
     w.add_argument("--max-sitemaps", type=int, default=20); w.add_argument("--max", type=int, default=300)
     rp = sub.add_parser("descobrir-rp"); rp.add_argument("paginas", nargs="*")
     v = sub.add_parser("verificar"); v.add_argument("--limite", type=int)
+    vr = sub.add_parser("varrer"); vr.add_argument("so", nargs="*", help="só categorias cujo nome contenha isto")
+    vr.add_argument("--categorias", default=str(PASTA / "categorias.toml"))
     sub.add_parser("listar"); sub.add_parser("testar-aviso")
     args = ap.parse_args()
 
@@ -238,6 +280,8 @@ def main() -> None:
         print(f"Encontrados {len(urls)}; novos: {adicionar(db, urls)}")
     elif args.cmd == "verificar":
         verificar(db, cfg, sessao, args.limite)
+    elif args.cmd == "varrer":
+        varrer(db, cfg, Path(args.categorias), args.so)
     elif args.cmd == "listar":
         listar(db)
     elif args.cmd == "testar-aviso":

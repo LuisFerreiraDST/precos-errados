@@ -25,7 +25,7 @@ class ErroLeitura(Exception):
 
 def _num(txt: str) -> float:
     """'1.299,99' / '1299.99' / '25' -> float"""
-    t = txt.strip().replace("€", "").replace("\xa0", "").replace(" ", "")
+    t = re.sub(r"[^\d.,]", "", txt)
     if "," in t:
         t = t.replace(".", "").replace(",", ".")
     return float(t)
