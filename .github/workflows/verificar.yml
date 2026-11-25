@@ -1,7 +1,8 @@
 name: Verificar preços
 on:
   schedule:
-    - cron: "17 * * * *"   # de hora a hora (a varredura completa demora ~15 min)
+    - cron: "17 * * * *"     # eletrónica, de hora a hora (~15 min)
+    - cron: "41 */3 * * *"   # moda, de 3 em 3 horas (~45 min)
   workflow_dispatch:
 permissions:
   contents: write
@@ -9,14 +10,20 @@ concurrency: verificar-precos
 jobs:
   verificar:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt && playwright install --with-deps chromium
-      - run: python monitor.py varrer
+      - name: Varrer
+        run: |
+          if [ "${{ github.event.schedule }}" = "41 */3 * * *" ]; then
+            python monitor.py varrer moda
+          else
+            python monitor.py varrer worten "radio popular"
+          fi
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

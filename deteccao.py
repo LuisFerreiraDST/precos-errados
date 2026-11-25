@@ -28,8 +28,6 @@ def avaliar(p: Produto, historico: list[float], outros_precos_ean: list[tuple[st
     alertas: list[Alerta] = []
     if p.preco <= 0:
         return alertas
-    if p.preco < cfg.get("preco_minimo_produto", 0) and not historico:
-        return alertas
 
     # 1) Queda brusca face ao histórico do próprio produto
     queda = cfg["queda_historico"]
@@ -38,10 +36,10 @@ def avaliar(p: Produto, historico: list[float], outros_precos_ean: list[tuple[st
         if normal >= cfg["preco_minimo_produto"] and p.preco <= normal * (1 - queda):
             alertas.append(Alerta(p, f"preço caiu face à mediana recente ({len(historico)} leituras)", normal))
 
-    # 2) Desconto enorme face ao preço de referência da própria loja (PVPR)
+    # 2) Desconto enorme face ao preço de referência da própria loja (riscado / PVPR)
     if p.preco_referencia and p.preco_referencia >= cfg["preco_minimo_produto"]:
         if p.preco <= p.preco_referencia * (1 - cfg["desconto_referencia"]):
-            alertas.append(Alerta(p, "desconto muito alto face ao PVPR da loja", p.preco_referencia))
+            alertas.append(Alerta(p, "desconto muito alto face ao preço de referência da loja (riscado/PVPR)", p.preco_referencia))
 
     # 3) Muito mais barato do que o mesmo produto (EAN) noutra loja
     if outros_precos_ean:

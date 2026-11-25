@@ -17,6 +17,8 @@ class Produto:
     preco_referencia: float | None = None  # PVPR / preço riscado, se a loja o mostrar
     ean: str | None = None
     disponivel: bool = True
+    tamanho: str | None = None  # só lojas que mostram variantes (ex.: Urban Project)
+    nota: str | None = None     # informação extra para o aviso
 
 
 class ErroLeitura(Exception):

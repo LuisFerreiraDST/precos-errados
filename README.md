@@ -1,6 +1,6 @@
 # Monitor de preços errados
 
-Vigia **gaming** e **Apple** na **Worten** e na **Radio Popular**, guarda o histórico de preços e avisa por **Telegram** ou **ntfy** quando um preço parece um erro a favor do comprador.
+Vigia **gaming** e **Apple** na **Worten** e na **Radio Popular**, e **roupa** (Tommy Hilfiger, Tommy Jeans, Calvin Klein, Ralph Lauren, Lacoste) na **Urban Project**, na **loja oficial da Tommy** e na **Amazon Espanha**. Guarda o histórico de preços e avisa por **Telegram** ou **ntfy** quando um preço parece um erro a favor do comprador.
 
 ## Como funciona
 
@@ -27,6 +27,29 @@ Vigia **gaming** e **Apple** na **Worten** e na **Radio Popular**, guarda o hist
 
 **Radio Popular**: iPhone e Apple Watch, iPad, Mac, consolas, PlayStation, Nintendo, Xbox, desktop gaming, monitores, ratos, headsets e cadeiras gaming.
 
+**Moda**:
+- **Urban Project**: Tommy Hilfiger, Tommy Jeans, Calvin Klein, Ralph Lauren e Lacoste. Lê cada variante (cor e tamanho) com preço, preço riscado e stock.
+- **Tommy Hilfiger oficial**: saldos de homem. Para senhora, acrescente `https://pt.tommy.com/womens-sale`.
+- **Amazon Espanha**: pesquisas das quatro marcas na secção de moda. É experimental (ver Limitações).
+
+### Tamanhos
+
+Em `config.toml`:
+
+```toml
+tamanhos = ["M", "L", "30", "32", "40", "41"]
+```
+
+- **Urban Project**: só são guardadas e avisadas as variantes nesses tamanhos e com stock. Produtos sem tamanho (bonés, malas) entram sempre. Calças "30/32" contam pela cintura; sapatilhas "40 2/3" contam como 40.
+- **Tommy oficial e Amazon**: a listagem não mostra tamanhos, por isso o aviso diz para confirmar.
+
+Para correr só a moda ou só a eletrónica:
+
+```bash
+python monitor.py varrer moda
+python monitor.py varrer worten "radio popular"
+```
+
 Para acrescentar uma categoria, abra-a no browser, copie o URL e junte um bloco a `categorias.toml`:
 
 ```toml
@@ -35,6 +58,7 @@ nome = "Worten - Teclados gaming"
 url = "https://www.worten.pt/gaming/acessorios-gaming-pc/teclados-gaming?seller_id=worten-1"
 max_paginas = 5          # opcional
 filtro = "LOGITECH|RAZER" # opcional: regex sobre o nome do produto
+preco_minimo = 20         # opcional: substitui preco_minimo_produto nesta categoria
 ```
 
 Na Worten, `seller_id=worten-1` deixa só o que a própria Worten vende. Sem esse parâmetro entram os vendedores do marketplace. Também cometem erros, mas trazem muito mais ruído (capas, cabos, etc.).
@@ -77,16 +101,22 @@ python monitor.py verificar
 
 ## Agendar
 
-**No seu computador ou num Raspberry Pi (cron), de hora a hora:**
+**No seu computador ou num Raspberry Pi (cron):** eletrónica de hora a hora (cerca de 15 min) e moda de 3 em 3 horas (cerca de 45 min).
 ```
-17 * * * * cd /caminho/precos-errados && .venv/bin/python monitor.py varrer >> monitor.log 2>&1
+17 * * * *   cd /caminho/precos-errados && .venv/bin/python monitor.py varrer worten "radio popular" >> monitor.log 2>&1
+41 */3 * * * cd /caminho/precos-errados && .venv/bin/python monitor.py varrer moda >> monitor.log 2>&1
 ```
 
-**GitHub Actions**: `.github/workflows/verificar.yml` corre de hora a hora e guarda `precos.db` no repositório. Crie os secrets `TELEGRAM_BOT_TOKEN` e `TELEGRAM_CHAT_ID` (ou `NTFY_TOPIC`). As lojas podem bloquear os IPs dos servidores do GitHub; se isso acontecer, use o cron em casa.
+**GitHub Actions**: `.github/workflows/verificar.yml` corre a eletrónica de hora a hora e a moda de 3 em 3 horas, e guarda `precos.db` no repositório. Crie os secrets `TELEGRAM_BOT_TOKEN` e `TELEGRAM_CHAT_ID` (ou `NTFY_TOPIC`). As lojas podem bloquear os IPs dos servidores do GitHub; se isso acontecer, use o cron em casa.
 
 ## Limitações
 
 - **Fnac**: responde a pedidos automáticos com uma página anti-bot e não está incluída. Não está implementada nenhuma forma de contornar o bloqueio.
+- **El Corte Inglés**: esconde os preços a navegadores automáticos e não está incluído.
+- **Zalando**: redireciona para uma página de "browser não suportado" e não está incluída.
+- **Sport Zone (Sprinter)**: tem pouquíssimos artigos destas marcas e não está incluída.
+- **Amazon Espanha**: experimental. A partir de servidores (GitHub Actions, cloud) a Amazon responde quase sempre com erro 503. A partir de casa costuma funcionar melhor. Quando há bloqueio, a categoria é saltada e aparece um aviso no registo; não se tenta contornar. Os termos de utilização da Amazon não permitem recolha automática, por isso use com moderação e por sua conta.
+- **Saldos**: durante saldos fortes (ex.: Black Friday) há descontos legítimos de 60–70%. Se receber avisos a mais, suba `desconto_referencia` para 0.75 ou 0.80.
 - **Comparação entre lojas**: a Radio Popular mostra o EAN na listagem, mas a Worten não. Só funciona para produtos Worten vigiados pela página de produto (`adicionar`/`verificar`).
 - **Mudanças nos sites**: se uma loja mudar o site, a categoria passa a dar 0 produtos. Nesse caso é preciso ajustar `listagens.py`.
 - **Erro manifesto**: um preço errado não garante a compra, porque a loja pode anular encomendas com erro manifesto de preço.

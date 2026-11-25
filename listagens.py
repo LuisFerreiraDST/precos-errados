@@ -170,5 +170,14 @@ def listar(nav: Navegador, url: str, max_paginas: int, pausa: float) -> Iterator
         yield from listar_worten(nav, url, max_paginas, pausa)
     elif "radiopopular" in host:
         yield from listar_radiopopular(nav, url, max_paginas, pausa)
+    elif "urbanprojectstore" in host:
+        from moda import listar_urbanproject
+        yield from listar_urbanproject(url, max_paginas, pausa)
+    elif "tommy.com" in host:
+        from moda import listar_tommy
+        yield from listar_tommy(nav, url, max_paginas, pausa)
+    elif "amazon." in host:
+        from moda import listar_amazon
+        yield from listar_amazon(nav, url, max_paginas, pausa)
     else:
         print(f"  listagens desta loja não são suportadas: {host}")

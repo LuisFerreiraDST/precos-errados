@@ -8,6 +8,10 @@ min_observacoes = 2             # leituras anteriores necessárias antes de comp
 janela_historico = 10           # quantas leituras recentes entram na mediana
 preco_minimo_produto = 30.0     # ignora produtos cujo preço normal é inferior a isto
 horas_entre_alertas_repetidos = 24
+# Tamanhos que lhe servem (moda). Vazio = todos.
+# Calças "30/32" contam pela cintura (30); sapatilhas "40 2/3" contam como 40.
+tamanhos = ["M", "L", "30", "32", "40", "41"]
+
 max_paginas = 10                # páginas de listagem por categoria (pode ser alterado em cada categoria)
 # chromium_executavel = ""      # só se o Playwright não encontrar o Chromium
 

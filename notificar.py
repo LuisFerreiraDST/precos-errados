@@ -7,15 +7,24 @@ import requests
 
 from deteccao import Alerta
 
-NOMES_LOJA = {"worten": "Worten", "radiopopular": "Radio Popular", "fnac": "Fnac"}
+NOMES_LOJA = {
+    "worten": "Worten", "radiopopular": "Radio Popular", "fnac": "Fnac",
+    "urbanproject": "Urban Project", "tommy": "Tommy Hilfiger (loja oficial)", "amazon": "Amazon Espanha",
+}
 
 
 def formatar(a: Alerta) -> str:
     p = a.produto
-    linhas = [f"🚨 Possível erro de preço: {NOMES_LOJA.get(p.loja, p.loja)}", p.nome, f"Agora: {p.preco:.2f} €"]
+    linhas = [f"🚨 Possível erro de preço: {NOMES_LOJA.get(p.loja, p.loja)}", p.nome]
+    if p.tamanho:
+        linhas.append(f"Tamanho: {p.tamanho}")
+    linhas.append(f"Agora: {p.preco:.2f} €")
     if a.preco_normal:
         linhas.append(f"Normal: {a.preco_normal:.2f} € (-{a.desconto:.0%})")
-    linhas += [f"Motivo: {a.motivo}", p.url]
+    linhas.append(f"Motivo: {a.motivo}")
+    if p.nota:
+        linhas.append(p.nota)
+    linhas.append(p.url.split("#")[0])
     return "\n".join(linhas)
 
 

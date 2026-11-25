@@ -41,7 +41,8 @@ CONFIG_PADRAO = {
     "preco_minimo_produto": 30.0,     # ignora produtos baratos (evita ruído)
     "horas_entre_alertas_repetidos": 24,
     "max_paginas": 10,                # páginas de listagem por categoria (Worten: 48 produtos/página)
-    "chromium_executavel": "",        # caminho para o Chromium, se o Playwright não o encontrar
+    "chromium_executavel": "",
+    "tamanhos": [],                   # ex.: ["M", "L", "30", "32", "40", "41"]; vazio = todos        # caminho para o Chromium, se o Playwright não o encontrar
     "telegram_bot_token": "",
     "telegram_chat_id": "",
     "ntfy_topic": "",
@@ -216,11 +217,14 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
         for c in categorias:
             n = 0
             filtro = re.compile(c["filtro"], re.I) if c.get("filtro") else None
+            cfg_cat = {**cfg, "preco_minimo_produto": c.get("preco_minimo", cfg["preco_minimo_produto"])}
             try:
                 for p in listar(nav, c["url"], c.get("max_paginas", cfg["max_paginas"]), cfg["pausa_segundos"]):
                     if not p.disponivel or (filtro and not filtro.search(p.nome)):
                         continue
-                    alertas += registar(db, p, cfg)
+                    if p.tamanho is not None and not tamanho_serve(p.tamanho, cfg["tamanhos"]):
+                        continue
+                    alertas += registar(db, p, cfg_cat)
                     n += 1
             except Exception as e:  # uma categoria com problemas não pára as outras
                 print(f"[erro] {c['nome']}: {e}")
@@ -231,6 +235,17 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
         nav.fechar()
     print(f"Total lido: {lidos}  Alertas: {len(alertas)}")
     enviar(alertas, cfg)
+
+
+def tamanho_serve(tamanho: str, aceites: list[str]) -> bool:
+    """'M' -> M; 'W30/L32' ou '30/32' -> 30 (cintura); '40 2/3' -> 40. Lista vazia aceita tudo."""
+    if not aceites:
+        return True
+    t = tamanho.strip().upper()
+    if t in ("", "TU", "ÚNICO", "UNICO", "TAMANHO ÚNICO", "ONE SIZE", "OS"):
+        return True
+    primeiro = re.split(r"[\s/]+", t)[0].lstrip("W")
+    return primeiro in {a.strip().upper() for a in aceites}
 
 
 def ja_avisado(db, url: str, preco: float, cfg: dict) -> bool:

@@ -100,3 +100,77 @@ url = "https://www.radiopopular.pt/categoria/headset-gaming-1"
 [[categoria]]
 nome = "Radio Popular - Cadeiras gaming"
 url = "https://www.radiopopular.pt/categoria/cadeiras-gaming-1"
+
+# =========================================================================== MODA
+# Na Urban Project o filtro de tamanhos (config.toml -> tamanhos) é aplicado a cada
+# variante. Na Tommy e na Amazon a listagem não mostra tamanhos: o aviso diz para
+# confirmar. preco_minimo baixa o mínimo para apanhar t-shirts, bonés, etc.
+
+# ---------------------------------------------------------------- Urban Project
+[[categoria]]
+nome = "Moda - Urban Project - Tommy Hilfiger"
+url = "https://www.urbanprojectstore.com/pt/marcas/tommy-hilfiger_1087.html"
+max_paginas = 30
+preco_minimo = 20
+
+[[categoria]]
+nome = "Moda - Urban Project - Tommy Jeans"
+url = "https://www.urbanprojectstore.com/pt/marcas/tommy-jeans_1088.html"
+max_paginas = 30
+preco_minimo = 20
+
+[[categoria]]
+nome = "Moda - Urban Project - Calvin Klein"
+url = "https://www.urbanprojectstore.com/pt/marcas/calvin-klein_1018.html"
+max_paginas = 30
+preco_minimo = 20
+
+[[categoria]]
+nome = "Moda - Urban Project - Ralph Lauren"
+url = "https://www.urbanprojectstore.com/pt/marcas/ralph-lauren_1073.html"
+max_paginas = 30
+preco_minimo = 20
+
+[[categoria]]
+nome = "Moda - Urban Project - Lacoste"
+url = "https://www.urbanprojectstore.com/pt/marcas/lacoste_1053.html"
+max_paginas = 30
+preco_minimo = 20
+
+# ------------------------------------------------- Tommy Hilfiger (loja oficial)
+# Saldos de homem. Para senhora acrescente um bloco com .../womens-sale
+[[categoria]]
+nome = "Moda - Tommy oficial - Saldos homem"
+url = "https://pt.tommy.com/mens-sale"
+max_paginas = 50
+preco_minimo = 20
+
+# ------------------------------------------------------------- Amazon Espanha
+# Pesquisas na secção de moda. Poucas páginas e pausas longas: a Amazon bloqueia depressa.
+[[categoria]]
+nome = "Moda - Amazon ES - Tommy Hilfiger"
+url = "https://www.amazon.es/s?k=tommy+hilfiger&i=fashion"
+filtro = "tommy"
+max_paginas = 3
+preco_minimo = 20
+
+[[categoria]]
+nome = "Moda - Amazon ES - Calvin Klein"
+url = "https://www.amazon.es/s?k=calvin+klein&i=fashion"
+filtro = "calvin klein"
+max_paginas = 3
+preco_minimo = 20
+
+[[categoria]]
+nome = "Moda - Amazon ES - Ralph Lauren"
+url = "https://www.amazon.es/s?k=ralph+lauren&i=fashion"
+filtro = "ralph lauren"
+max_paginas = 3
+preco_minimo = 20
+
+[[categoria]]
+nome = "Moda - Amazon ES - Lacoste"
+url = "https://www.amazon.es/s?k=lacoste&i=fashion"
+filtro = "lacoste"
+max_paginas = 3
+preco_minimo = 20
