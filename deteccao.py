@@ -20,10 +20,18 @@ class Alerta:
         return 1 - self.produto.preco / self.preco_normal
 
 
-def avaliar(p: Produto, historico: list[float], outros_precos_ean: list[tuple[str, float]], cfg: dict) -> list[Alerta]:
+def avaliar(
+    p: Produto,
+    historico: list[float],
+    outros_precos_ean: list[tuple[str, float]],
+    cfg: dict,
+    irmaos: list[float] | None = None,
+) -> list[Alerta]:
     """
     historico: preços anteriores do mesmo produto (mais antigo -> mais recente), sem o atual
     outros_precos_ean: [(loja, preço)] do mesmo EAN noutras lojas
+    irmaos: preços atuais de outras versões do mesmo produto na mesma loja
+            (outras cores, tamanhos ou capacidades), lidos na mesma varredura
     """
     alertas: list[Alerta] = []
     if p.preco <= 0:
@@ -46,5 +54,11 @@ def avaliar(p: Produto, historico: list[float], outros_precos_ean: list[tuple[st
         loja_ref, ref = min(outros_precos_ean, key=lambda x: x[1])
         if ref >= cfg["preco_minimo_produto"] and p.preco <= ref * (1 - cfg["diferenca_entre_lojas"]):
             alertas.append(Alerta(p, f"muito abaixo do preço na {loja_ref}", ref))
+
+    # 4) Muito mais barato do que as outras versões do mesmo produto (funciona à 1.ª leitura)
+    if irmaos and len(irmaos) >= cfg["min_irmaos"]:
+        normal = median(irmaos)
+        if normal >= cfg["preco_minimo_produto"] and p.preco <= normal * (1 - cfg["diferenca_irmaos"]):
+            alertas.append(Alerta(p, f"muito abaixo das outras versões do mesmo produto ({len(irmaos)})", normal))
 
     return alertas

@@ -34,9 +34,11 @@ CONFIG_PADRAO = {
     "base_dados": "precos.db",
     "pausa_segundos": 4.0,            # espera entre pedidos à mesma loja (seja simpático)
     "queda_historico": 0.45,          # alerta se cair >= 45% face à mediana recente
-    "desconto_referencia": 0.70,      # alerta se >= 70% abaixo do PVPR
+    "desconto_referencia": 0.65,      # alerta se >= 65% abaixo do preço riscado / PVPR
     "diferenca_entre_lojas": 0.50,    # alerta se >= 50% abaixo de outra loja (mesmo EAN)
-    "min_observacoes": 2,
+    "min_observacoes": 1,             # leituras anteriores para a regra do histórico
+    "diferenca_irmaos": 0.50,         # alerta se >= 50% abaixo das outras cores/tamanhos/versões
+    "min_irmaos": 2,                  # nº mínimo de outras versões para comparar
     "janela_historico": 10,
     "preco_minimo_produto": 30.0,     # ignora produtos baratos (evita ruído)
     "horas_entre_alertas_repetidos": 24,
@@ -176,7 +178,7 @@ def verificar(db: sqlite3.Connection, cfg: dict, sessao, limite: int | None) -> 
     enviar(alertas, cfg)
 
 
-def registar(db: sqlite3.Connection, p: Produto, cfg: dict) -> list[Alerta]:
+def registar(db: sqlite3.Connection, p: Produto, cfg: dict, irmaos: list[float] | None = None) -> list[Alerta]:
     """Guarda a leitura de preço, avalia-a e devolve os avisos novos (no máximo um)."""
     url = p.url
     historico = [x[0] for x in db.execute("SELECT preco FROM precos WHERE url=? ORDER BY quando", (url,))]
@@ -193,7 +195,7 @@ def registar(db: sqlite3.Connection, p: Produto, cfg: dict) -> list[Alerta]:
     db.execute("UPDATE produtos SET nome=?, ean=COALESCE(?, ean), erros_seguidos=0 WHERE url=?", (p.nome, p.ean, url))
     db.execute("INSERT INTO precos VALUES (?,?,?,?)", (url, agora(), p.preco, p.preco_referencia))
 
-    for a in avaliar(p, historico, outros, cfg):
+    for a in avaliar(p, historico, outros, cfg, irmaos):
         if not ja_avisado(db, url, p.preco, cfg):
             db.execute("INSERT INTO alertas VALUES (?,?,?,?)", (url, agora(), p.preco, a.motivo))
             return [a]
@@ -218,16 +220,29 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
             n = 0
             filtro = re.compile(c["filtro"], re.I) if c.get("filtro") else None
             cfg_cat = {**cfg, "preco_minimo_produto": c.get("preco_minimo", cfg["preco_minimo_produto"])}
+            todos: list[Produto] = []
             try:
                 for p in listar(nav, c["url"], c.get("max_paginas", cfg["max_paginas"]), cfg["pausa_segundos"]):
-                    if not p.disponivel or (filtro and not filtro.search(p.nome)):
+                    if filtro and not filtro.search(p.nome):
                         continue
-                    if p.tamanho is not None and not tamanho_serve(p.tamanho, cfg["tamanhos"]):
-                        continue
-                    alertas += registar(db, p, cfg_cat)
-                    n += 1
+                    todos.append(p)
             except Exception as e:  # uma categoria com problemas não pára as outras
                 print(f"[erro] {c['nome']}: {e}")
+
+            # Versões do mesmo produto (cores, tamanhos, capacidades) para a regra dos "irmãos".
+            # Inclui tamanhos que não lhe servem e sem stock: o preço deles também conta como referência.
+            grupos: dict[str, list[Produto]] = {}
+            for p in todos:
+                grupos.setdefault(chave_grupo(p), []).append(p)
+
+            for p in todos:
+                if not p.disponivel:
+                    continue
+                if p.tamanho is not None and not tamanho_serve(p.tamanho, cfg["tamanhos"]):
+                    continue
+                irmaos = [o.preco for o in grupos[chave_grupo(p)] if o is not p and o.url != p.url]
+                alertas += registar(db, p, cfg_cat, irmaos)
+                n += 1
             db.commit()
             lidos += n
             print(f"  {c['nome']}: {n} produtos", flush=True)
@@ -235,6 +250,31 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
         nav.fechar()
     print(f"Total lido: {lidos}  Alertas: {len(alertas)}")
     enviar(alertas, cfg)
+
+
+_CORES = (
+    "preto|preta|branco|branca|azul|prateado|prata|cinzento|cinza|rosa|rosado|verde|vermelho|vermelha|dourado|"
+    "dourada|laranja|roxo|lilas|lilás|amarelo|bege|castanho|camel|marinho|cru|caqui|bordeaux|bordô|grafite|"
+    "titanio|titânio|natural|deserto|meia-noite|meia noite|luz das estrelas|sideral|cosmico|cósmico|indigo|índigo|"
+    "citrico|cítrico|escuro|escura|claro|clara|black|white|blue|navy|grey|gray|silver|gold|green|red|pink|"
+    "beige|brown|purple|ivory|silk|burgundy|ornamental|desert|midnight|starlight|space|cinzento sideral"
+)
+_RE_CORES = re.compile(rf"\b({_CORES})\b", re.I)
+
+
+def chave_grupo(p: Produto) -> str:
+    """Chave que junta versões do mesmo produto na mesma loja.
+
+    Urban Project: o mesmo URL com variantes (#sku) -> todas as cores/tamanhos desse produto.
+    Restantes: nome sem palavras de cor, por ex. 'iPhone 17 Pro Apple (6.3'' - 256 GB - Prateado)'
+    e '... - Azul Escuro)' ficam no mesmo grupo. Capacidades diferentes (256 GB / 512 GB)
+    ficam em grupos diferentes, porque o preço é legitimamente outro.
+    """
+    if "#" in p.url:
+        return p.loja + "|" + p.url.split("#")[0]
+    nome = _RE_CORES.sub(" ", p.nome.lower())
+    nome = re.sub(r"[^\w.]+", " ", nome)
+    return p.loja + "|" + " ".join(nome.split())
 
 
 def tamanho_serve(tamanho: str, aceites: list[str]) -> bool:

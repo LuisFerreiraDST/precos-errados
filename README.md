@@ -13,13 +13,14 @@ Vigia **gaming** e **Apple** na **Worten** e na **Radio Popular**, e **roupa** (
 | Regra | Quando dispara (padrão) |
 |---|---|
 | Queda face ao histórico | preço ≥ 45% abaixo da mediana das últimas 10 leituras |
-| Desconto face ao preço de referência | preço ≥ 70% abaixo do preço riscado (Worten) ou do PVPR (Radio Popular) |
+| Desconto face ao preço de referência | preço ≥ 65% abaixo do preço riscado (Worten) ou do PVPR (Radio Popular) |
 | Diferença entre lojas | preço ≥ 50% abaixo do mesmo EAN noutra loja |
+| Versões do mesmo produto | preço ≥ 50% abaixo das outras cores/tamanhos/versões do mesmo produto, na mesma loja e na mesma leitura |
 
 - Os limites mudam-se em `config.toml`.
 - Produtos cujo preço normal fica abaixo de 30 € são ignorados (`preco_minimo_produto`). Baixe este valor se quiser apanhar jogos e acessórios mais baratos.
 - O mesmo produto ao mesmo preço só gera um aviso a cada 24 h.
-- A regra do histórico só funciona a partir da 3.ª leitura de cada produto. Por isso as primeiras varreduras servem para "aprender" os preços normais.
+- Funcionam logo na 1.ª leitura: o desconto face ao preço riscado e a comparação com as outras versões do mesmo produto (ex.: iPhone prateado a 1300 € e azul a 130 €). A queda face ao histórico funciona a partir da 2.ª leitura.
 
 ## Categorias incluídas
 

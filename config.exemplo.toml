@@ -2,9 +2,11 @@
 
 pausa_segundos = 4.0            # espera entre pedidos à mesma loja
 queda_historico = 0.45          # aviso se o preço cair >= 45% face à mediana recente
-desconto_referencia = 0.70      # aviso se estiver >= 70% abaixo do PVPR (Radio Popular)
+desconto_referencia = 0.65      # aviso se estiver >= 65% abaixo do preço riscado / PVPR
 diferenca_entre_lojas = 0.50    # aviso se estiver >= 50% abaixo de outra loja (mesmo EAN)
-min_observacoes = 2             # leituras anteriores necessárias antes de comparar com o histórico
+min_observacoes = 1             # leituras anteriores antes de comparar com o histórico
+diferenca_irmaos = 0.50         # aviso se >= 50% abaixo das outras cores/tamanhos/versões do mesmo produto (1.ª leitura)
+min_irmaos = 2                  # nº mínimo de outras versões para comparar
 janela_historico = 10           # quantas leituras recentes entram na mediana
 preco_minimo_produto = 30.0     # ignora produtos cujo preço normal é inferior a isto
 horas_entre_alertas_repetidos = 24
