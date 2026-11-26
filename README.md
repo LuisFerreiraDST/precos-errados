@@ -8,6 +8,11 @@ Vigia **gaming**, **Apple** e **informática** na **Worten**, na **Radio Popular
 2. Cada preço fica guardado em `precos.db` (SQLite).
 3. Cada leitura passa pelas regras abaixo. Se alguma disparar, recebe um aviso.
 
+### Dois níveis de aviso
+
+- 🚨 **Possível erro**: limites altos (tabela abaixo). Uma mensagem por produto, enviada assim que a categoria acaba de ser lida.
+- 🔥 **Promoção forte**: as mesmas regras com limites mais baixos (≥50% abaixo do preço riscado, ≥30% de queda face ao histórico, ≥35% abaixo das outras versões ou de outra loja). Chegam **numa só mensagem de resumo** no fim de cada leitura, com os maiores descontos primeiro. A mesma promoção só volta a aparecer ao fim de 7 dias. Para desligar: `avisar_promocoes = false`.
+
 ### Quando é que um preço é "errado"
 
 | Regra | Quando dispara (padrão) |

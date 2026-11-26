@@ -60,6 +60,18 @@ def _com_parametro(url: str, **params) -> str:
     return urlunparse(partes._replace(query=urlencode(q)))
 
 
+def abrir(pagina, url: str, tentativas: int = 2):
+    """pagina.goto com uma nova tentativa para falhas passageiras (ligação cortada, timeout)."""
+    for i in range(tentativas):
+        try:
+            return pagina.goto(url, wait_until="domcontentloaded", timeout=60000)
+        except Exception as e:
+            if i == tentativas - 1:
+                # mensagem curta: só a 1.ª linha do erro do Playwright
+                raise RuntimeError(str(e).splitlines()[0].replace("Page.goto: ", "")) from None
+            pagina.wait_for_timeout(20000)
+
+
 class Navegador:
     """Um browser Chromium partilhado por toda a varredura."""
 
@@ -87,7 +99,7 @@ def listar_worten(nav: Navegador, url: str, max_paginas: int, pausa: float) -> I
     vistos: set[str] = set()
     for n in range(1, max_paginas + 1):
         alvo = url if n == 1 else _com_parametro(url, page=n)
-        resp = nav.pagina.goto(alvo, wait_until="domcontentloaded", timeout=60000)
+        resp = abrir(nav.pagina, alvo)
         if resp and resp.status >= 400:
             print(f"  [worten] {alvo} -> HTTP {resp.status}")
             return
@@ -123,7 +135,7 @@ def listar_worten(nav: Navegador, url: str, max_paginas: int, pausa: float) -> I
 # --------------------------------------------------------------------- Radio Popular
 def listar_radiopopular(nav: Navegador, url: str, max_paginas: int, pausa: float) -> Iterator[Produto]:
     p = nav.pagina
-    resp = p.goto(url, wait_until="domcontentloaded", timeout=60000)
+    resp = abrir(p, url)
     if resp and resp.status >= 400:
         print(f"  [radiopopular] {url} -> HTTP {resp.status}")
         return

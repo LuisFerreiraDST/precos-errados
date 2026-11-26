@@ -149,7 +149,7 @@ def listar_tommy(nav, url: str, max_paginas: int, pausa: float) -> Iterator[Prod
     vistos: set[str] = set()
     for n in range(1, max_paginas + 1):
         alvo = url if n == 1 else _com_parametro(url, page=n)
-        resp = nav.pagina.goto(alvo, wait_until="domcontentloaded", timeout=60000)
+        resp = abrir(nav.pagina, alvo)
         if resp and resp.status >= 400:
             print(f"  [tommy] {alvo} -> HTTP {resp.status}")
             return
@@ -195,6 +195,11 @@ _JS_AMAZON = r"""
 """
 
 
+def abrir(pagina, url):
+    from listagens import abrir as _abrir
+    return _abrir(pagina, url)
+
+
 class BloqueioAmazon(Exception):
     pass
 
@@ -204,7 +209,7 @@ def listar_amazon(nav, url: str, max_paginas: int, pausa: float) -> Iterator[Pro
     vistos: set[str] = set()
     for n in range(1, max_paginas + 1):
         alvo = url if n == 1 else _com_parametro(url, page=n)
-        resp = p.goto(alvo, wait_until="domcontentloaded", timeout=60000)
+        resp = abrir(p, alvo)
         corpo = p.content()
         if (resp and resp.status in (429, 503)) or "captcha" in corpo.lower() or "validateCaptcha" in corpo:
             raise BloqueioAmazon(

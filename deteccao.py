@@ -12,6 +12,7 @@ class Alerta:
     produto: Produto
     motivo: str
     preco_normal: float | None  # preço com que se compara
+    nivel: str = "erro"         # "erro" (limites altos) ou "promocao" (limites mais baixos)
 
     @property
     def desconto(self) -> float | None:
@@ -20,7 +21,35 @@ class Alerta:
         return 1 - self.produto.preco / self.preco_normal
 
 
+# Limites do nível "promoção forte" (o nível "erro" usa os valores normais do config)
+_CHAVES_PROMO = {
+    "queda_historico": "promo_queda_historico",
+    "desconto_referencia": "promo_desconto_referencia",
+    "diferenca_entre_lojas": "promo_diferenca_entre_lojas",
+    "diferenca_irmaos": "promo_diferenca_irmaos",
+}
+
+
 def avaliar(
+    p: Produto,
+    historico: list[float],
+    outros_precos_ean: list[tuple[str, float]],
+    cfg: dict,
+    irmaos: list[float] | None = None,
+) -> list[Alerta]:
+    """Primeiro procura um possível erro; se não houver e os avisos de promoção estiverem
+    ligados, repete as mesmas regras com limites mais baixos e marca-os como "promocao"."""
+    alertas = _regras(p, historico, outros_precos_ean, cfg, irmaos)
+    if alertas or not cfg.get("avisar_promocoes"):
+        return alertas
+    cfg_promo = {**cfg, **{k: cfg[v] for k, v in _CHAVES_PROMO.items() if v in cfg}}
+    alertas = _regras(p, historico, outros_precos_ean, cfg_promo, irmaos)
+    for a in alertas:
+        a.nivel = "promocao"
+    return alertas
+
+
+def _regras(
     p: Produto,
     historico: list[float],
     outros_precos_ean: list[tuple[str, float]],

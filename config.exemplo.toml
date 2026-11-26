@@ -7,6 +7,16 @@ diferenca_entre_lojas = 0.50    # aviso se estiver >= 50% abaixo de outra loja (
 min_observacoes = 1             # leituras anteriores antes de comparar com o histórico
 diferenca_irmaos = 0.50         # aviso se >= 50% abaixo das outras cores/tamanhos/versões do mesmo produto (1.ª leitura)
 min_irmaos = 2                  # nº mínimo de outras versões para comparar
+
+# "Promoções fortes": limites mais baixos, enviados numa só mensagem de resumo
+# no fim de cada leitura (os possíveis erros acima continuam a chegar logo, um a um).
+avisar_promocoes = true
+promo_desconto_referencia = 0.50    # >= 50% abaixo do preço riscado / PVPR
+promo_queda_historico = 0.30        # >= 30% abaixo da mediana recente
+promo_diferenca_irmaos = 0.35       # >= 35% abaixo das outras versões do produto
+promo_diferenca_entre_lojas = 0.35  # >= 35% abaixo do mesmo EAN noutra loja
+horas_entre_promocoes_repetidas = 168   # a mesma promoção só volta a aparecer ao fim de 7 dias
+max_promocoes_resumo = 25
 janela_historico = 10           # quantas leituras recentes entram na mediana
 preco_minimo_produto = 30.0     # ignora produtos cujo preço normal é inferior a isto
 horas_entre_alertas_repetidos = 24

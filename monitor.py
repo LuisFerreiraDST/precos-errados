@@ -27,7 +27,7 @@ import requests
 
 from deteccao import Alerta, avaliar
 from lojas import ErroLeitura, LEITORES, Produto, ler_produto
-from notificar import enviar
+from notificar import enviar, enviar_resumo
 
 PASTA = Path(__file__).resolve().parent
 CONFIG_PADRAO = {
@@ -39,6 +39,14 @@ CONFIG_PADRAO = {
     "min_observacoes": 1,             # leituras anteriores para a regra do histórico
     "diferenca_irmaos": 0.50,         # alerta se >= 50% abaixo das outras cores/tamanhos/versões
     "min_irmaos": 2,                  # nº mínimo de outras versões para comparar
+    # Nível "promoção forte": limites mais baixos, enviados num resumo no fim de cada leitura
+    "avisar_promocoes": True,
+    "promo_queda_historico": 0.30,
+    "promo_desconto_referencia": 0.50,
+    "promo_diferenca_entre_lojas": 0.35,
+    "promo_diferenca_irmaos": 0.35,
+    "horas_entre_promocoes_repetidas": 168,  # a mesma promoção só volta a aparecer ao fim de 7 dias
+    "max_promocoes_resumo": 25,
     "janela_historico": 10,
     "preco_minimo_produto": 30.0,     # ignora produtos baratos (evita ruído)
     "horas_entre_alertas_repetidos": 24,
@@ -173,11 +181,12 @@ def verificar(db: sqlite3.Connection, cfg: dict, sessao, limite: int | None) -> 
         ok += 1
         novos = registar(db, p, cfg)
         db.commit()
-        enviar(novos, cfg)  # avisa logo, sem esperar pelo fim
+        enviar([a for a in novos if a.nivel == "erro"], cfg)  # erros: avisa logo
         alertas += novos
         db.commit()
 
-    print(f"Lidos: {ok}  Falhas: {falhas}  Alertas: {len(alertas)}")
+    print(f"Lidos: {ok}  Falhas: {falhas}  Alertas: {sum(a.nivel == 'erro' for a in alertas)}")
+    enviar_resumo([a for a in alertas if a.nivel == "promocao"], cfg)
 
 
 def registar(db: sqlite3.Connection, p: Produto, cfg: dict, irmaos: list[float] | None = None) -> list[Alerta]:
@@ -198,7 +207,8 @@ def registar(db: sqlite3.Connection, p: Produto, cfg: dict, irmaos: list[float] 
     db.execute("INSERT INTO precos VALUES (?,?,?,?)", (url, agora(), p.preco, p.preco_referencia))
 
     for a in avaliar(p, historico, outros, cfg, irmaos):
-        if not ja_avisado(db, url, p.preco, cfg):
+        horas = cfg["horas_entre_alertas_repetidos"] if a.nivel == "erro" else cfg["horas_entre_promocoes_repetidas"]
+        if not ja_avisado(db, url, p.preco, horas):
             db.execute("INSERT INTO alertas VALUES (?,?,?,?)", (url, agora(), p.preco, a.motivo))
             return [a]
     return []
@@ -229,7 +239,7 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
                         continue
                     todos.append(p)
             except Exception as e:  # uma categoria com problemas não pára as outras
-                print(f"[erro] {c['nome']}: {e}")
+                print(f"[erro] {c['nome']}: {str(e).splitlines()[0][:200]}")
 
             # Versões do mesmo produto (cores, tamanhos, capacidades) para a regra dos "irmãos".
             # Inclui tamanhos que não lhe servem e sem stock: o preço deles também conta como referência.
@@ -244,9 +254,10 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
                     continue
                 irmaos = [o.preco for o in grupos[chave_grupo(p)] if o is not p and o.url != p.url]
                 novos = registar(db, p, cfg_cat, irmaos)
-                if novos:
+                erros = [a for a in novos if a.nivel == "erro"]
+                if erros:
                     db.commit()
-                    enviar(novos, cfg)  # avisa logo, sem esperar pelo fim da varredura
+                    enviar(erros, cfg)  # possíveis erros: avisa logo, sem esperar pelo fim
                 alertas += novos
                 n += 1
             db.commit()
@@ -254,7 +265,9 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
             print(f"  {c['nome']}: {n} produtos", flush=True)
     finally:
         nav.fechar()
-    print(f"Total lido: {lidos}  Alertas: {len(alertas)}")
+    n_erros = sum(a.nivel == "erro" for a in alertas)
+    print(f"Total lido: {lidos}  Possíveis erros: {n_erros}  Promoções fortes: {len(alertas) - n_erros}")
+    enviar_resumo([a for a in alertas if a.nivel == "promocao"], cfg)
 
 
 _CORES = (
@@ -293,8 +306,8 @@ def tamanho_serve(tamanho: str, aceites: list[str]) -> bool:
     return primeiro in {a.strip().upper() for a in aceites}
 
 
-def ja_avisado(db, url: str, preco: float, cfg: dict) -> bool:
-    desde = (datetime.now(timezone.utc) - timedelta(hours=cfg["horas_entre_alertas_repetidos"])).isoformat()
+def ja_avisado(db, url: str, preco: float, horas: float) -> bool:
+    desde = (datetime.now(timezone.utc) - timedelta(hours=horas)).isoformat()
     return db.execute(
         "SELECT 1 FROM alertas WHERE url=? AND quando>=? AND ABS(preco-?)<0.01", (url, desde, preco)
     ).fetchone() is not None

@@ -29,29 +29,69 @@ def formatar(a: Alerta) -> str:
     return "\n".join(linhas)
 
 
-def enviar(alertas: list[Alerta], cfg: dict) -> None:
-    for a in alertas:
-        texto = formatar(a)
-        print(texto, "\n")
-
-        token = os.environ.get("TELEGRAM_BOT_TOKEN") or cfg.get("telegram_bot_token")
-        chat = os.environ.get("TELEGRAM_CHAT_ID") or cfg.get("telegram_chat_id")
-        if token and chat:
+def _enviar_texto(texto: str, cfg: dict, titulo: str, url_click: str | None = None, prioridade: str = "high") -> None:
+    token = os.environ.get("TELEGRAM_BOT_TOKEN") or cfg.get("telegram_bot_token")
+    chat = os.environ.get("TELEGRAM_CHAT_ID") or cfg.get("telegram_chat_id")
+    if token and chat:
+        try:
             r = requests.post(
                 f"https://api.telegram.org/bot{token}/sendMessage",
-                json={"chat_id": chat, "text": texto, "disable_web_page_preview": False},
+                json={"chat_id": chat, "text": texto, "disable_web_page_preview": True},
                 timeout=20,
             )
             if not r.ok:
                 print(f"[aviso] Telegram falhou: {r.status_code} {r.text[:200]}")
+        except requests.RequestException as e:
+            print(f"[aviso] Telegram falhou: {e}")
 
-        topico = os.environ.get("NTFY_TOPIC") or cfg.get("ntfy_topic")
-        if topico:
-            r = requests.post(
-                f"https://ntfy.sh/{topico}",
-                data=texto.encode("utf-8"),
-                headers={"Title": "Preço errado?", "Click": a.produto.url, "Priority": "high"},
-                timeout=20,
-            )
+    topico = os.environ.get("NTFY_TOPIC") or cfg.get("ntfy_topic")
+    if topico:
+        cab = {"Title": titulo, "Priority": prioridade}
+        if url_click:
+            cab["Click"] = url_click
+        try:
+            r = requests.post(f"https://ntfy.sh/{topico}", data=texto.encode("utf-8"), headers=cab, timeout=20)
             if not r.ok:
                 print(f"[aviso] ntfy falhou: {r.status_code}")
+        except requests.RequestException as e:
+            print(f"[aviso] ntfy falhou: {e}")
+
+
+def enviar(alertas: list[Alerta], cfg: dict) -> None:
+    """Possíveis erros: uma mensagem por produto, enviada logo."""
+    for a in alertas:
+        texto = formatar(a)
+        print(texto, "\n")
+        _enviar_texto(texto, cfg, "Preço errado?", a.produto.url.split("#")[0])
+
+
+def enviar_resumo(promocoes: list[Alerta], cfg: dict) -> None:
+    """Promoções fortes: uma só mensagem no fim da leitura, maiores descontos primeiro."""
+    if not promocoes:
+        return
+    promocoes = sorted(promocoes, key=lambda a: a.desconto or 0, reverse=True)
+    mostradas = promocoes[: cfg.get("max_promocoes_resumo", 25)]
+    blocos = []
+    for a in mostradas:
+        p = a.produto
+        tam = f" [{p.tamanho}]" if p.tamanho else ""
+        blocos.append(
+            f"-{a.desconto:.0%} {NOMES_LOJA.get(p.loja, p.loja)}: {p.nome[:70]}{tam}\n"
+            f"   {p.preco:.2f} € (normal {a.preco_normal:.2f} €)\n   {p.url.split('#')[0]}"
+        )
+    cabecalho = f"🔥 {len(promocoes)} promoções fortes"
+    if len(promocoes) > len(mostradas):
+        cabecalho += f" (as {len(mostradas)} maiores)"
+    print(cabecalho)
+    print("\n".join(blocos), "\n")
+
+    # O Telegram aceita até 4096 caracteres por mensagem: dividir se for preciso
+    partes, atual = [], cabecalho
+    for b in blocos:
+        if len(atual) + len(b) + 2 > 3900:
+            partes.append(atual)
+            atual = ""
+        atual += ("\n\n" if atual else "") + b
+    partes.append(atual)
+    for parte in partes:
+        _enviar_texto(parte, cfg, "Promoções fortes", prioridade="default")
