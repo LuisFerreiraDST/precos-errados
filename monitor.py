@@ -171,11 +171,13 @@ def verificar(db: sqlite3.Connection, cfg: dict, sessao, limite: int | None) -> 
             print(f"[erro] {url}: {e}")
             continue
         ok += 1
-        alertas += registar(db, p, cfg)
+        novos = registar(db, p, cfg)
+        db.commit()
+        enviar(novos, cfg)  # avisa logo, sem esperar pelo fim
+        alertas += novos
         db.commit()
 
     print(f"Lidos: {ok}  Falhas: {falhas}  Alertas: {len(alertas)}")
-    enviar(alertas, cfg)
 
 
 def registar(db: sqlite3.Connection, p: Produto, cfg: dict, irmaos: list[float] | None = None) -> list[Alerta]:
@@ -241,7 +243,11 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
                 if p.tamanho is not None and not tamanho_serve(p.tamanho, cfg["tamanhos"]):
                     continue
                 irmaos = [o.preco for o in grupos[chave_grupo(p)] if o is not p and o.url != p.url]
-                alertas += registar(db, p, cfg_cat, irmaos)
+                novos = registar(db, p, cfg_cat, irmaos)
+                if novos:
+                    db.commit()
+                    enviar(novos, cfg)  # avisa logo, sem esperar pelo fim da varredura
+                alertas += novos
                 n += 1
             db.commit()
             lidos += n
@@ -249,7 +255,6 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
     finally:
         nav.fechar()
     print(f"Total lido: {lidos}  Alertas: {len(alertas)}")
-    enviar(alertas, cfg)
 
 
 _CORES = (
