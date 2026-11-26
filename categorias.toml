@@ -101,6 +101,80 @@ url = "https://www.radiopopular.pt/categoria/headset-gaming-1"
 nome = "Radio Popular - Cadeiras gaming"
 url = "https://www.radiopopular.pt/categoria/cadeiras-gaming-1"
 
+# ------------------------------------------------------- Globaldata (informática)
+# 40 produtos por página, lidos sem browser.
+[[categoria]]
+nome = "Globaldata - Placas gráficas"
+url = "https://www.globaldata.pt/componentes/placas-graficas"
+max_paginas = 15
+
+[[categoria]]
+nome = "Globaldata - Processadores"
+url = "https://www.globaldata.pt/componentes/processadores"
+max_paginas = 10
+
+[[categoria]]
+nome = "Globaldata - SSD internos"
+url = "https://www.globaldata.pt/componentes/armazenamento/discos-internos-ssd"
+max_paginas = 15
+
+[[categoria]]
+nome = "Globaldata - Memórias RAM"
+url = "https://www.globaldata.pt/componentes/memorias-ram"
+max_paginas = 10
+
+[[categoria]]
+nome = "Globaldata - Portáteis"
+url = "https://www.globaldata.pt/computadores/computadores-portateis"
+max_paginas = 15
+
+[[categoria]]
+nome = "Globaldata - Apple"
+url = "https://www.globaldata.pt/computadores/apple-zone"
+max_paginas = 10
+
+[[categoria]]
+nome = "Globaldata - Consolas"
+url = "https://www.globaldata.pt/imagem-e-som/consolas"
+max_paginas = 5
+
+[[categoria]]
+nome = "Globaldata - Monitores"
+url = "https://www.globaldata.pt/imagem-e-som/monitores"
+max_paginas = 15
+
+[[categoria]]
+nome = "Globaldata - Ratos e tapetes"
+url = "https://www.globaldata.pt/perifericos/ratos-e-tapetes"
+max_paginas = 10
+
+[[categoria]]
+nome = "Globaldata - Teclados"
+url = "https://www.globaldata.pt/perifericos/teclados"
+max_paginas = 10
+
+[[categoria]]
+nome = "Globaldata - Gamepads"
+url = "https://www.globaldata.pt/perifericos/gamepads"
+max_paginas = 5
+
+[[categoria]]
+nome = "Globaldata - Áudio PC (headsets)"
+url = "https://www.globaldata.pt/perifericos/pc-audio"
+max_paginas = 10
+
+# ------------------------------------------------------------- Castro Electrónica
+# Loja sobretudo de componentes e peças; aqui só o que interessa a gaming.
+[[categoria]]
+nome = "Castro - Consolas"
+url = "https://www.castroelectronica.pt/pt/loja-virtual/consolas-1"
+max_paginas = 5
+
+[[categoria]]
+nome = "Castro - Mesas gaming"
+url = "https://www.castroelectronica.pt/pt/loja-virtual/mesas-gaming"
+max_paginas = 5
+
 # =========================================================================== MODA
 # Na Urban Project o filtro de tamanhos (config.toml -> tamanhos) é aplicado a cada
 # variante. Na Tommy e na Amazon a listagem não mostra tamanhos: o aviso diz para

@@ -1,6 +1,6 @@
 # Monitor de preços errados
 
-Vigia **gaming** e **Apple** na **Worten** e na **Radio Popular**, e **roupa** (Tommy Hilfiger, Tommy Jeans, Calvin Klein, Ralph Lauren, Lacoste) na **Urban Project**, na **loja oficial da Tommy** e na **Amazon Espanha**. Guarda o histórico de preços e avisa por **Telegram** ou **ntfy** quando um preço parece um erro a favor do comprador.
+Vigia **gaming**, **Apple** e **informática** na **Worten**, na **Radio Popular**, na **Globaldata** e na **Castro Electrónica**, e **roupa** (Tommy Hilfiger, Tommy Jeans, Calvin Klein, Ralph Lauren, Lacoste) na **Urban Project**, na **loja oficial da Tommy** e na **Amazon Espanha**. Guarda o histórico de preços e avisa por **Telegram** ou **ntfy** quando um preço parece um erro a favor do comprador.
 
 ## Como funciona
 
@@ -28,6 +28,10 @@ Vigia **gaming** e **Apple** na **Worten** e na **Radio Popular**, e **roupa** (
 
 **Radio Popular**: iPhone e Apple Watch, iPad, Mac, consolas, PlayStation, Nintendo, Xbox, desktop gaming, monitores, ratos, headsets e cadeiras gaming.
 
+**Globaldata**: placas gráficas, processadores, SSD, memórias RAM, portáteis, Apple, consolas, monitores, ratos, teclados, gamepads e headsets.
+
+**Castro Electrónica**: consolas e mesas gaming. É sobretudo uma loja de componentes e peças.
+
 **Moda**:
 - **Urban Project**: Tommy Hilfiger, Tommy Jeans, Calvin Klein, Ralph Lauren e Lacoste. Lê cada variante (cor e tamanho) com preço, preço riscado e stock.
 - **Tommy Hilfiger oficial**: saldos de homem. Para senhora, acrescente `https://pt.tommy.com/womens-sale`.
@@ -48,7 +52,7 @@ Para correr só a moda ou só a eletrónica:
 
 ```bash
 python monitor.py varrer moda
-python monitor.py varrer worten "radio popular"
+python monitor.py varrer worten "radio popular" globaldata castro
 ```
 
 Para acrescentar uma categoria, abra-a no browser, copie o URL e junte um bloco a `categorias.toml`:
@@ -104,7 +108,7 @@ python monitor.py verificar
 
 **No seu computador ou num Raspberry Pi (cron):** eletrónica de hora a hora (cerca de 15 min) e moda de 3 em 3 horas (cerca de 45 min).
 ```
-17 * * * *   cd /caminho/precos-errados && .venv/bin/python monitor.py varrer worten "radio popular" >> monitor.log 2>&1
+17 * * * *   cd /caminho/precos-errados && .venv/bin/python monitor.py varrer worten "radio popular" globaldata castro >> monitor.log 2>&1
 41 */3 * * * cd /caminho/precos-errados && .venv/bin/python monitor.py varrer moda >> monitor.log 2>&1
 ```
 
@@ -113,6 +117,9 @@ python monitor.py verificar
 ## Limitações
 
 - **Fnac**: responde a pedidos automáticos com uma página anti-bot e não está incluída. Não está implementada nenhuma forma de contornar o bloqueio.
+- **PCDiga e PCComponentes**: mostram sempre o desafio anti-bot da Cloudflare ("Um momento…") e não estão incluídas.
+- **KuantoKusta**: recusa o acesso ("Access Denied").
+- **Darty Portugal (antigo MediaMarkt)**: as páginas de coleção não mostram produtos quando abertas de forma automática.
 - **El Corte Inglés**: esconde os preços a navegadores automáticos e não está incluído.
 - **Zalando**: redireciona para uma página de "browser não suportado" e não está incluída.
 - **Sport Zone (Sprinter)**: tem pouquíssimos artigos destas marcas e não está incluída.

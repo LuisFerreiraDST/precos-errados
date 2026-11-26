@@ -5,8 +5,8 @@ if not exist .venv (echo Corra primeiro instalar.bat & pause & exit /b 1)
 call .venv\Scripts\activate.bat
 echo === Teste de aviso ===
 python monitor.py testar-aviso
-echo === Eletronica (Worten e Radio Popular) ===
-python monitor.py varrer worten "radio popular"
+echo === Eletronica (Worten, Radio Popular, Globaldata, Castro) ===
+python monitor.py varrer worten "radio popular" globaldata castro
 echo === Moda ===
 python monitor.py varrer moda
 pause

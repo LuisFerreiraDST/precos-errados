@@ -22,7 +22,7 @@ jobs:
           if [ "${{ github.event.schedule }}" = "41 */3 * * *" ]; then
             python monitor.py varrer moda
           else
-            python monitor.py varrer worten "radio popular"
+            python monitor.py varrer worten "radio popular" globaldata castro
           fi
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
