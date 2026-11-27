@@ -17,6 +17,12 @@ promo_diferenca_irmaos = 0.35       # >= 35% abaixo das outras versões do produ
 promo_diferenca_entre_lojas = 0.35  # >= 35% abaixo do mesmo EAN noutra loja
 horas_entre_promocoes_repetidas = 168   # a mesma promoção só volta a aparecer ao fim de 7 dias
 max_promocoes_resumo = 25
+
+# Preço oficial da Apple (apple.com/pt): cada iPhone/iPad/Mac/Watch é comparado com o
+# "desde" oficial do seu modelo, em todas as lojas, logo na 1.ª leitura.
+diferenca_oficial = 0.45            # possível erro se >= 45% abaixo do preço oficial
+promo_diferenca_oficial = 0.25      # promoção forte se >= 25% abaixo
+apple_chip_minimo_mac = 5           # Macs com chip anterior (M1–M4) não são comparados
 janela_historico = 10           # quantas leituras recentes entram na mediana
 preco_minimo_produto = 30.0     # ignora produtos cujo preço normal é inferior a isto
 horas_entre_alertas_repetidos = 24

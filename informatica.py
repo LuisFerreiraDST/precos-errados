@@ -115,3 +115,44 @@ def listar_castro(url: str, max_paginas: int, pausa: float) -> Iterator[Produto]
             vistos.add(p.url)
             yield p
         time.sleep(pausa + random.uniform(0, 1))
+
+
+# ----------------------------------------------------------------------------- Auchan
+def produtos_auchan(h: str) -> list[Produto]:
+    """Cada cartão tem data-gtm (nome, preço) e data-urls (URL do produto) em JSON."""
+    produtos = []
+    for bloco in h.split('class="product-tile auc-product-tile')[1:]:
+        cab = bloco[:6000]
+        gtm = re.search(r'data-gtm="([^"]+)"', cab)
+        urls = re.search(r'data-urls="([^"]+)"', cab)
+        if not gtm or not urls:
+            continue
+        try:
+            g = json.loads(htmllib.unescape(gtm.group(1)))
+            u = json.loads(htmllib.unescape(urls.group(1)))
+            preco = float(g["price"])
+        except (ValueError, KeyError, TypeError):
+            continue
+        url = u.get("absoluteProductUrl") or urljoin("https://www.auchan.pt", u.get("productUrl", ""))
+        produtos.append(
+            Produto(loja="auchan", url=url.split("?")[0], nome=htmllib.unescape(g.get("name", "")).strip(), preco=preco)
+        )
+    return produtos
+
+
+def listar_auchan(url: str, max_paginas: int, pausa: float, por_pagina: int = 24) -> Iterator[Produto]:
+    s = _sessao()
+    vistos: set[str] = set()
+    for n in range(max_paginas):
+        alvo = url if n == 0 else _com_parametro(url, start=n * por_pagina, sz=por_pagina)
+        r = _get(s, alvo)
+        if r.status_code >= 400:
+            print(f"  [auchan] {alvo} -> HTTP {r.status_code}")
+            return
+        novos = [p for p in produtos_auchan(r.text) if p.url not in vistos]
+        if not novos:
+            return
+        for p in novos:
+            vistos.add(p.url)
+            yield p
+        time.sleep(pausa + random.uniform(0, 1))

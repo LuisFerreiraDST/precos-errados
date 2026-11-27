@@ -175,6 +175,37 @@ nome = "Castro - Mesas gaming"
 url = "https://www.castroelectronica.pt/pt/loja-virtual/mesas-gaming"
 max_paginas = 5
 
+# ----------------------------------------------------------------------- Auchan
+# 24 produtos por página, lidos sem browser. "filtro" fica só com Apple / gaming.
+[[categoria]]
+nome = "Auchan - Gaming (consolas, jogos, acessórios, monitores)"
+url = "https://www.auchan.pt/pt/tecnologia/gaming/"
+max_paginas = 20
+
+[[categoria]]
+nome = "Auchan - iPhone"
+url = "https://www.auchan.pt/pt/tecnologia/smartphones-e-smartwatches/telemoveis-e-smartphones/smartphones/"
+filtro = "IPHONE"
+max_paginas = 15
+
+[[categoria]]
+nome = "Auchan - iPad"
+url = "https://www.auchan.pt/pt/tecnologia/informatica/tablets/"
+filtro = "IPAD|APPLE"
+max_paginas = 10
+
+[[categoria]]
+nome = "Auchan - Portáteis gaming e MacBook"
+url = "https://www.auchan.pt/pt/tecnologia/informatica/computadores-portateis/"
+filtro = "GAMING|MACBOOK|APPLE"
+max_paginas = 10
+
+[[categoria]]
+nome = "Auchan - Apple Watch"
+url = "https://www.auchan.pt/pt/tecnologia/smartphones-e-smartwatches/smartwatches-e-smartbands/smartwatch/"
+filtro = "APPLE"
+max_paginas = 10
+
 # =========================================================================== MODA
 # Na Urban Project o filtro de tamanhos (config.toml -> tamanhos) é aplicado a cada
 # variante. Na Tommy e na Amazon a listagem não mostra tamanhos: o aviso diz para

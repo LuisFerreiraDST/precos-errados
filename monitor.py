@@ -47,6 +47,10 @@ CONFIG_PADRAO = {
     "promo_diferenca_irmaos": 0.35,
     "horas_entre_promocoes_repetidas": 168,  # a mesma promoção só volta a aparecer ao fim de 7 dias
     "max_promocoes_resumo": 25,
+    # Preço oficial Apple (apple.com/pt) como referência para iPhone/iPad/Mac/Watch em todas as lojas
+    "diferenca_oficial": 0.45,        # possível erro se >= 45% abaixo do "desde" oficial do modelo
+    "promo_diferenca_oficial": 0.25,  # promoção forte se >= 25% abaixo
+    "apple_chip_minimo_mac": 5,       # Macs com chip anterior (M1–M4) não são comparados
     "janela_historico": 10,
     "preco_minimo_produto": 30.0,     # ignora produtos baratos (evita ruído)
     "horas_entre_alertas_repetidos": 24,
@@ -189,7 +193,13 @@ def verificar(db: sqlite3.Connection, cfg: dict, sessao, limite: int | None) -> 
     enviar_resumo([a for a in alertas if a.nivel == "promocao"], cfg)
 
 
-def registar(db: sqlite3.Connection, p: Produto, cfg: dict, irmaos: list[float] | None = None) -> list[Alerta]:
+def registar(
+    db: sqlite3.Connection,
+    p: Produto,
+    cfg: dict,
+    irmaos: list[float] | None = None,
+    oficial: tuple[str, float] | None = None,
+) -> list[Alerta]:
     """Guarda a leitura de preço, avalia-a e devolve os avisos novos (no máximo um)."""
     url = p.url
     historico = [x[0] for x in db.execute("SELECT preco FROM precos WHERE url=? ORDER BY quando", (url,))]
@@ -206,7 +216,7 @@ def registar(db: sqlite3.Connection, p: Produto, cfg: dict, irmaos: list[float] 
     db.execute("UPDATE produtos SET nome=?, ean=COALESCE(?, ean), erros_seguidos=0 WHERE url=?", (p.nome, p.ean, url))
     db.execute("INSERT INTO precos VALUES (?,?,?,?)", (url, agora(), p.preco, p.preco_referencia))
 
-    for a in avaliar(p, historico, outros, cfg, irmaos):
+    for a in avaliar(p, historico, outros, cfg, irmaos, oficial):
         horas = cfg["horas_entre_alertas_repetidos"] if a.nivel == "erro" else cfg["horas_entre_promocoes_repetidas"]
         if not ja_avisado(db, url, p.preco, horas):
             db.execute("INSERT INTO alertas VALUES (?,?,?,?)", (url, agora(), p.preco, a.motivo))
@@ -226,6 +236,11 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
 
     alertas: list[Alerta] = []
     lidos = 0
+    from apple import modelo_apple, precos_oficiais
+
+    oficiais = precos_oficiais()
+    if oficiais:
+        print(f"  Preços oficiais Apple: {len(oficiais)} modelos", flush=True)
     nav = Navegador(cfg.get("chromium_executavel") or None)
     try:
         for c in categorias:
@@ -253,7 +268,9 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
                 if p.tamanho is not None and not tamanho_serve(p.tamanho, cfg["tamanhos"]):
                     continue
                 irmaos = [o.preco for o in grupos[chave_grupo(p)] if o is not p and o.url != p.url]
-                novos = registar(db, p, cfg_cat, irmaos)
+                modelo = modelo_apple(p.nome, oficiais, cfg["apple_chip_minimo_mac"])
+                oficial = (modelo, oficiais[modelo]) if modelo else None
+                novos = registar(db, p, cfg_cat, irmaos, oficial)
                 erros = [a for a in novos if a.nivel == "erro"]
                 if erros:
                     db.commit()

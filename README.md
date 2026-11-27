@@ -1,6 +1,6 @@
 # Monitor de preços errados
 
-Vigia **gaming**, **Apple** e **informática** na **Worten**, na **Radio Popular**, na **Globaldata** e na **Castro Electrónica**, e **roupa** (Tommy Hilfiger, Tommy Jeans, Calvin Klein, Ralph Lauren, Lacoste) na **Urban Project**, na **loja oficial da Tommy** e na **Amazon Espanha**. Guarda o histórico de preços e avisa por **Telegram** ou **ntfy** quando um preço parece um erro a favor do comprador.
+Vigia **gaming**, **Apple** e **informática** na **Worten**, na **Radio Popular**, na **Globaldata**, na **Castro Electrónica** e na **Auchan**, e **roupa** (Tommy Hilfiger, Tommy Jeans, Calvin Klein, Ralph Lauren, Lacoste) na **Urban Project**, na **loja oficial da Tommy** e na **Amazon Espanha**. Guarda o histórico de preços e avisa por **Telegram** ou **ntfy** quando um preço parece um erro a favor do comprador.
 
 ## Como funciona
 
@@ -20,6 +20,7 @@ Vigia **gaming**, **Apple** e **informática** na **Worten**, na **Radio Popular
 | Queda face ao histórico | preço ≥ 45% abaixo da mediana das últimas 10 leituras |
 | Desconto face ao preço de referência | preço ≥ 65% abaixo do preço riscado (Worten) ou do PVPR (Radio Popular) |
 | Diferença entre lojas | preço ≥ 50% abaixo do mesmo EAN noutra loja |
+| Preço oficial Apple | iPhone/iPad/Mac/Watch ≥ 45% abaixo do preço "desde" desse modelo na apple.com/pt (qualquer loja, 1.ª leitura) |
 | Versões do mesmo produto | preço ≥ 50% abaixo das outras cores/tamanhos/versões do mesmo produto, na mesma loja e na mesma leitura |
 
 - Os limites mudam-se em `config.toml`.
@@ -34,6 +35,10 @@ Vigia **gaming**, **Apple** e **informática** na **Worten**, na **Radio Popular
 **Radio Popular**: iPhone e Apple Watch, iPad, Mac, consolas, PlayStation, Nintendo, Xbox, desktop gaming, monitores, ratos, headsets e cadeiras gaming.
 
 **Globaldata**: placas gráficas, processadores, SSD, memórias RAM, portáteis, Apple, consolas, monitores, ratos, teclados, gamepads e headsets.
+
+**Auchan**: gaming (consolas, jogos, acessórios, monitores), iPhone, iPad, portáteis gaming e MacBook, Apple Watch.
+
+**Apple oficial (apple.com/pt)**: não é vigiada como loja; serve de preço de referência para os produtos Apple de todas as lojas. Capas, acessórios, recondicionados e Macs com chip antigo (M1–M4) não são comparados.
 
 **Castro Electrónica**: consolas e mesas gaming. É sobretudo uma loja de componentes e peças.
 
@@ -57,7 +62,7 @@ Para correr só a moda ou só a eletrónica:
 
 ```bash
 python monitor.py varrer moda
-python monitor.py varrer worten "radio popular" globaldata castro
+python monitor.py varrer worten "radio popular" globaldata castro auchan
 ```
 
 Para acrescentar uma categoria, abra-a no browser, copie o URL e junte um bloco a `categorias.toml`:
@@ -113,7 +118,7 @@ python monitor.py verificar
 
 **No seu computador ou num Raspberry Pi (cron):** eletrónica de hora a hora (cerca de 15 min) e moda de 3 em 3 horas (cerca de 45 min).
 ```
-17 * * * *   cd /caminho/precos-errados && .venv/bin/python monitor.py varrer worten "radio popular" globaldata castro >> monitor.log 2>&1
+17 * * * *   cd /caminho/precos-errados && .venv/bin/python monitor.py varrer worten "radio popular" globaldata castro auchan >> monitor.log 2>&1
 41 */3 * * * cd /caminho/precos-errados && .venv/bin/python monitor.py varrer moda >> monitor.log 2>&1
 ```
 
@@ -123,6 +128,7 @@ python monitor.py verificar
 
 - **Fnac**: responde a pedidos automáticos com uma página anti-bot e não está incluída. Não está implementada nenhuma forma de contornar o bloqueio.
 - **PCDiga e PCComponentes**: mostram sempre o desafio anti-bot da Cloudflare ("Um momento…") e não estão incluídas.
+- **Novo Atalho, Chip7 e Continente**: desafio anti-bot da Cloudflare; não incluídas.
 - **KuantoKusta**: recusa o acesso ("Access Denied").
 - **Darty Portugal (antigo MediaMarkt)**: as páginas de coleção não mostram produtos quando abertas de forma automática.
 - **El Corte Inglés**: esconde os preços a navegadores automáticos e não está incluído.

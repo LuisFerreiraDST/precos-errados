@@ -27,6 +27,7 @@ _CHAVES_PROMO = {
     "desconto_referencia": "promo_desconto_referencia",
     "diferenca_entre_lojas": "promo_diferenca_entre_lojas",
     "diferenca_irmaos": "promo_diferenca_irmaos",
+    "diferenca_oficial": "promo_diferenca_oficial",
 }
 
 
@@ -36,14 +37,15 @@ def avaliar(
     outros_precos_ean: list[tuple[str, float]],
     cfg: dict,
     irmaos: list[float] | None = None,
+    oficial: tuple[str, float] | None = None,
 ) -> list[Alerta]:
     """Primeiro procura um possível erro; se não houver e os avisos de promoção estiverem
     ligados, repete as mesmas regras com limites mais baixos e marca-os como "promocao"."""
-    alertas = _regras(p, historico, outros_precos_ean, cfg, irmaos)
+    alertas = _regras(p, historico, outros_precos_ean, cfg, irmaos, oficial)
     if alertas or not cfg.get("avisar_promocoes"):
         return alertas
     cfg_promo = {**cfg, **{k: cfg[v] for k, v in _CHAVES_PROMO.items() if v in cfg}}
-    alertas = _regras(p, historico, outros_precos_ean, cfg_promo, irmaos)
+    alertas = _regras(p, historico, outros_precos_ean, cfg_promo, irmaos, oficial)
     for a in alertas:
         a.nivel = "promocao"
     return alertas
@@ -55,6 +57,7 @@ def _regras(
     outros_precos_ean: list[tuple[str, float]],
     cfg: dict,
     irmaos: list[float] | None = None,
+    oficial: tuple[str, float] | None = None,
 ) -> list[Alerta]:
     """
     historico: preços anteriores do mesmo produto (mais antigo -> mais recente), sem o atual
@@ -89,5 +92,11 @@ def _regras(
         normal = median(irmaos)
         if normal >= cfg["preco_minimo_produto"] and p.preco <= normal * (1 - cfg["diferenca_irmaos"]):
             alertas.append(Alerta(p, f"muito abaixo das outras versões do mesmo produto ({len(irmaos)})", normal))
+
+    # 5) Muito abaixo do preço mínimo oficial da Apple para este modelo (1.ª leitura)
+    if oficial and "diferenca_oficial" in cfg:
+        modelo, preco_oficial = oficial
+        if p.preco <= preco_oficial * (1 - cfg["diferenca_oficial"]):
+            alertas.append(Alerta(p, f"muito abaixo do preço oficial Apple ({modelo}, desde {preco_oficial:.0f} €)", preco_oficial))
 
     return alertas
