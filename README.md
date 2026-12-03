@@ -127,7 +127,11 @@ python monitor.py verificar
 1. Em *Settings → Secrets and variables → Actions → New repository secret*, crie `TELEGRAM_BOT_TOKEN` e `TELEGRAM_CHAT_ID`.
 2. Em *Actions*, ative os workflows e carregue em *Run workflow* para testar.
 
-Os limites e tamanhos vêm de `config.exemplo.toml`; o token nunca fica no código. O histórico de preços é guardado na cache do GitHub. A Amazon e a Tommy oficial costumam bloquear os servidores do GitHub.
+Os limites e tamanhos vêm de `config.exemplo.toml`; o token nunca fica no código. O histórico de preços é guardado na cache do GitHub.
+
+**Divisão de trabalho**: a Worten, a Tommy oficial e a Amazon bloqueiam os servidores do GitHub (HTTP 403). Por isso:
+- **GitHub (24 h por dia)**: Radio Popular, Globaldata, Castro, Auchan (de hora a hora) e Urban Project (de 3 em 3 horas).
+- **Computador de casa (quando ligado)**: Worten (`correr_eletronica.bat`, de hora a hora) e Tommy oficial + Amazon (`correr_moda.bat`, de 3 em 3 horas), agendados com `agendar.bat`.
 
 ## Limitações
 

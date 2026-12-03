@@ -18,9 +18,11 @@ _FAMILIAS = r"(iPhone|iPad|MacBook|iMac|Mac|Apple Watch|Studio Display)"
 _VARIANTES = {"pro", "max", "plus", "mini", "ultra", "air", "se", "neo", "studio", "e"}
 # Acessórios e usados não contam: uma capa "para iPhone 17" custa 20 € e não é um erro
 _EXCLUIR = re.compile(
-    r"\b(capa|capas|case|película|pelicula|vidro|protetor|protector|cabo|carregador|adaptador|bracelete|"
+    r"\b(capa|capas|case|película|pelicula|vidro temperado|protetor|protector|cabo|carregador|adaptador|bracelete|"
     r"correia|suporte|bateria|stylus|caneta|teclado para|mochila|bolsa|sleeve|dock|hub|recondicionad\w*|"
-    r"reacondicionad\w*|usado|usada|outlet|grade [abc]|compatível|compativel|para iphone|para ipad|p/)\b",
+    r"reacondicionad\w*|usado|usada|outlet|grade [abc]|compatível|compativel|para iphone|para ipad|p/|"
+    r"monitor|docking|dock|hub|base|disco|ssd|rato|auscultador\w*|coluna|película|filtro|benq|samsung|lg|dell|"
+    r"satechi|belkin|anker|logitech|ugreen|baseus|spigen|otterbox)\b",
     re.I,
 )
 

@@ -2,8 +2,8 @@ name: Verificar preços
 
 on:
   schedule:
-    - cron: "17 * * * *"     # eletrónica, de hora a hora (~30 min)
-    - cron: "41 */3 * * *"   # moda, de 3 em 3 horas (~45 min)
+    - cron: "17 * * * *"     # eletrónica, de hora a hora (~20 min)
+    - cron: "41 */3 * * *"   # moda (Urban Project), de 3 em 3 horas
   workflow_dispatch:
     inputs:
       parte:
@@ -12,6 +12,9 @@ on:
         options: [eletronica, moda]
         default: eletronica
 
+# Worten, Tommy oficial e Amazon bloqueiam os servidores do GitHub (HTTP 403):
+# essas três ficam no computador de casa (correr_eletronica.bat / correr_moda.bat).
+#
 # Uma leitura de cada vez: partilham a mesma base de dados
 concurrency:
   group: verificar-precos
@@ -54,9 +57,9 @@ jobs:
           PYTHONUNBUFFERED: "1"
         run: |
           if [ "${{ github.event.schedule }}" = "41 */3 * * *" ] || [ "${{ inputs.parte }}" = "moda" ]; then
-            python monitor.py varrer moda
+            python monitor.py varrer "urban project"
           else
-            python monitor.py varrer worten "radio popular" globaldata castro auchan
+            python monitor.py varrer "radio popular" globaldata castro auchan
           fi
 
       - name: Guardar histórico de preços

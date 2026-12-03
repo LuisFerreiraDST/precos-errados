@@ -34,6 +34,7 @@ CONFIG_PADRAO = {
     "base_dados": "precos.db",
     "pausa_segundos": 4.0,            # espera entre pedidos à mesma loja (seja simpático)
     "queda_historico": 0.45,          # alerta se cair >= 45% face à mediana recente
+    "desconto_referencia_jogos": 0.85,  # jogos: possível erro só a partir de -85%
     "desconto_referencia": 0.65,      # alerta se >= 65% abaixo do preço riscado / PVPR
     "diferenca_entre_lojas": 0.50,    # alerta se >= 50% abaixo de outra loja (mesmo EAN)
     "min_observacoes": 1,             # leituras anteriores para a regra do histórico

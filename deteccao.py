@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import re
 from statistics import median
 
 from lojas import Produto
@@ -21,10 +22,13 @@ class Alerta:
         return 1 - self.produto.preco / self.preco_normal
 
 
+_JOGO = re.compile(r"^\s*jogo\b|\bjogo (ps[45]|switch|xbox|pc)\b", re.I)
+
 # Limites do nível "promoção forte" (o nível "erro" usa os valores normais do config)
 _CHAVES_PROMO = {
     "queda_historico": "promo_queda_historico",
     "desconto_referencia": "promo_desconto_referencia",
+    "desconto_referencia_jogos": "promo_desconto_referencia",
     "diferenca_entre_lojas": "promo_diferenca_entre_lojas",
     "diferenca_irmaos": "promo_diferenca_irmaos",
     "diferenca_oficial": "promo_diferenca_oficial",
@@ -81,7 +85,11 @@ def _regras(
 
     # 2) Desconto enorme face ao preço de referência da própria loja (riscado / PVPR)
     if p.preco_referencia and p.preco_referencia >= cfg["preco_minimo_produto"]:
-        if p.preco <= p.preco_referencia * (1 - cfg["desconto_referencia"]):
+        limite = cfg["desconto_referencia"]
+        # Jogos têm descontos legítimos muito grandes (fim de stock): exigir mais para ser "erro"
+        if _JOGO.search(p.nome) and "desconto_referencia_jogos" in cfg:
+            limite = max(limite, cfg["desconto_referencia_jogos"])
+        if p.preco <= p.preco_referencia * (1 - limite):
             alertas.append(Alerta(p, "desconto muito alto face ao preço de referência da loja (riscado/PVPR)", p.preco_referencia))
 
     # 3) Muito mais barato do que o mesmo produto (EAN) noutra loja
