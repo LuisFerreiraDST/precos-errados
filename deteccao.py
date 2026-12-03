@@ -28,6 +28,7 @@ _CHAVES_PROMO = {
     "diferenca_entre_lojas": "promo_diferenca_entre_lojas",
     "diferenca_irmaos": "promo_diferenca_irmaos",
     "diferenca_oficial": "promo_diferenca_oficial",
+    "diferenca_modelo": "promo_diferenca_modelo",
 }
 
 
@@ -38,14 +39,15 @@ def avaliar(
     cfg: dict,
     irmaos: list[float] | None = None,
     oficial: tuple[str, float] | None = None,
+    mesmo_modelo: list[tuple[str, float]] | None = None,
 ) -> list[Alerta]:
     """Primeiro procura um possível erro; se não houver e os avisos de promoção estiverem
     ligados, repete as mesmas regras com limites mais baixos e marca-os como "promocao"."""
-    alertas = _regras(p, historico, outros_precos_ean, cfg, irmaos, oficial)
+    alertas = _regras(p, historico, outros_precos_ean, cfg, irmaos, oficial, mesmo_modelo)
     if alertas or not cfg.get("avisar_promocoes"):
         return alertas
     cfg_promo = {**cfg, **{k: cfg[v] for k, v in _CHAVES_PROMO.items() if v in cfg}}
-    alertas = _regras(p, historico, outros_precos_ean, cfg_promo, irmaos, oficial)
+    alertas = _regras(p, historico, outros_precos_ean, cfg_promo, irmaos, oficial, mesmo_modelo)
     for a in alertas:
         a.nivel = "promocao"
     return alertas
@@ -58,6 +60,7 @@ def _regras(
     cfg: dict,
     irmaos: list[float] | None = None,
     oficial: tuple[str, float] | None = None,
+    mesmo_modelo: list[tuple[str, float]] | None = None,
 ) -> list[Alerta]:
     """
     historico: preços anteriores do mesmo produto (mais antigo -> mais recente), sem o atual
@@ -98,5 +101,12 @@ def _regras(
         modelo, preco_oficial = oficial
         if p.preco <= preco_oficial * (1 - cfg["diferenca_oficial"]):
             alertas.append(Alerta(p, f"muito abaixo do preço oficial Apple ({modelo}, desde {preco_oficial:.0f} €)", preco_oficial))
+
+    # 6) Muito abaixo do mesmo modelo noutras lojas (consolas, gráficas, CPUs, Apple)
+    if mesmo_modelo and len(mesmo_modelo) >= cfg.get("min_lojas_modelo", 2) and "diferenca_modelo" in cfg:
+        normal = median(v for _, v in mesmo_modelo)
+        if normal >= cfg["preco_minimo_produto"] and p.preco <= normal * (1 - cfg["diferenca_modelo"]):
+            lojas = ", ".join(sorted(l for l, _ in mesmo_modelo))
+            alertas.append(Alerta(p, f"muito abaixo do mesmo modelo noutras lojas ({lojas})", normal))
 
     return alertas

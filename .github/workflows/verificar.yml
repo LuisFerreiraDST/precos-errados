@@ -1,37 +1,67 @@
 name: Verificar preços
+
 on:
   schedule:
-    - cron: "17 * * * *"     # eletrónica, de hora a hora (~15 min)
+    - cron: "17 * * * *"     # eletrónica, de hora a hora (~30 min)
     - cron: "41 */3 * * *"   # moda, de 3 em 3 horas (~45 min)
   workflow_dispatch:
-permissions:
-  contents: write
-concurrency: verificar-precos
+    inputs:
+      parte:
+        description: "O que verificar"
+        type: choice
+        options: [eletronica, moda]
+        default: eletronica
+
+# Uma leitura de cada vez: partilham a mesma base de dados
+concurrency:
+  group: verificar-precos
+  cancel-in-progress: false
+
 jobs:
   verificar:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -r requirements.txt && playwright install --with-deps chromium
-      - name: Varrer
+          cache: pip
+
+      - name: Instalar
         run: |
-          if [ "${{ github.event.schedule }}" = "41 */3 * * *" ]; then
-            python monitor.py varrer moda
-          else
-            python monitor.py varrer worten "radio popular" globaldata castro auchan
-          fi
+          pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+
+      # O histórico de preços vive na cache do GitHub (não no repositório, que cresceria demasiado)
+      - name: Recuperar histórico de preços
+        uses: actions/cache/restore@v4
+        with:
+          path: precos.db
+          key: precos-db-${{ github.run_id }}
+          restore-keys: precos-db-
+
+      - name: Configuração
+        # Usa os limites e tamanhos de config.exemplo.toml; o Telegram vem dos Secrets
+        run: cp config.exemplo.toml config.toml
+
+      - name: Verificar
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-      - name: Guardar histórico
+          PYTHONUNBUFFERED: "1"
         run: |
-          git config user.name "monitor-precos"
-          git config user.email "monitor-precos@users.noreply.github.com"
-          git add precos.db
-          git commit -m "Atualizar histórico de preços" || echo "sem alterações"
-          git push
+          if [ "${{ github.event.schedule }}" = "41 */3 * * *" ] || [ "${{ inputs.parte }}" = "moda" ]; then
+            python monitor.py varrer moda
+          else
+            python monitor.py varrer worten "radio popular" globaldata castro auchan
+          fi
+
+      - name: Guardar histórico de preços
+        if: always() && hashFiles('precos.db') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: precos.db
+          key: precos-db-${{ github.run_id }}

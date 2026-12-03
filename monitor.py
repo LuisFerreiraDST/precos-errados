@@ -27,7 +27,7 @@ import requests
 
 from deteccao import Alerta, avaliar
 from lojas import ErroLeitura, LEITORES, Produto, ler_produto
-from notificar import enviar, enviar_resumo
+from notificar import enviar, enviar_avaria, enviar_resumo
 
 PASTA = Path(__file__).resolve().parent
 CONFIG_PADRAO = {
@@ -51,6 +51,15 @@ CONFIG_PADRAO = {
     "diferenca_oficial": 0.45,        # possível erro se >= 45% abaixo do "desde" oficial do modelo
     "promo_diferenca_oficial": 0.25,  # promoção forte se >= 25% abaixo
     "apple_chip_minimo_mac": 5,       # Macs com chip anterior (M1–M4) não são comparados
+    # Mesmo modelo noutras lojas (consolas, placas gráficas, processadores, Apple com capacidade)
+    "diferenca_modelo": 0.45,         # possível erro se >= 45% abaixo da mediana das outras lojas
+    "promo_diferenca_modelo": 0.25,   # promoção forte se >= 25% abaixo
+    "min_lojas_modelo": 2,            # nº mínimo de outras lojas com o mesmo modelo
+    "horas_validade_modelo": 48,      # só conta preços lidos nas últimas 48 h
+    # Aviso de avaria: categoria que passou a dar 0 produtos (a loja mudou o site ou bloqueou)
+    "dias_historico": 60,             # leituras mais antigas são apagadas
+    "avisar_avarias": True,
+    "horas_entre_avisos_avaria": 24,
     "janela_historico": 10,
     "preco_minimo_produto": 30.0,     # ignora produtos baratos (evita ruído)
     "horas_entre_alertas_repetidos": 24,
@@ -88,8 +97,14 @@ def abrir_bd(cfg: dict) -> sqlite3.Connection:
             url TEXT, quando TEXT, preco REAL, preco_referencia REAL);
         CREATE INDEX IF NOT EXISTS i_precos ON precos(url, quando);
         CREATE TABLE IF NOT EXISTS alertas (url TEXT, quando TEXT, preco REAL, motivo TEXT);
+        CREATE TABLE IF NOT EXISTS saude (categoria TEXT, quando TEXT, produtos INTEGER, erro TEXT);
+        CREATE TABLE IF NOT EXISTS avisos_saude (categoria TEXT, quando TEXT);
         """
     )
+    colunas = {r[1] for r in db.execute("PRAGMA table_info(produtos)")}
+    if "modelo" not in colunas:  # bases de dados criadas por versões anteriores
+        db.execute("ALTER TABLE produtos ADD COLUMN modelo TEXT")
+    db.execute("CREATE INDEX IF NOT EXISTS i_modelo ON produtos(modelo)")
     return db
 
 
@@ -199,9 +214,23 @@ def registar(
     cfg: dict,
     irmaos: list[float] | None = None,
     oficial: tuple[str, float] | None = None,
+    modelo: str | None = None,
 ) -> list[Alerta]:
     """Guarda a leitura de preço, avalia-a e devolve os avisos novos (no máximo um)."""
     url = p.url
+    mesmo_modelo: list[tuple[str, float]] = []
+    if modelo:
+        desde = (datetime.now(timezone.utc) - timedelta(hours=cfg["horas_validade_modelo"])).isoformat()
+        # Último preço de cada produto com o mesmo modelo, noutras lojas; fica o mais barato por loja
+        linhas = db.execute(
+            """SELECT pr.loja, MIN(pc.preco) FROM produtos pr
+               JOIN precos pc ON pc.url = pr.url
+               WHERE pr.modelo=? AND pr.loja<>? AND pr.ativo=1 AND pc.quando >= ?
+                 AND pc.quando = (SELECT MAX(quando) FROM precos WHERE url=pr.url)
+               GROUP BY pr.loja""",
+            (modelo, p.loja, desde),
+        ).fetchall()
+        mesmo_modelo = [(l, v) for l, v in linhas if v]
     historico = [x[0] for x in db.execute("SELECT preco FROM precos WHERE url=? ORDER BY quando", (url,))]
     outros = []
     if p.ean:
@@ -213,10 +242,17 @@ def registar(
         ).fetchall()
 
     db.execute("INSERT OR IGNORE INTO produtos(url, loja, criado) VALUES (?,?,?)", (url, p.loja, agora()))
-    db.execute("UPDATE produtos SET nome=?, ean=COALESCE(?, ean), erros_seguidos=0 WHERE url=?", (p.nome, p.ean, url))
-    db.execute("INSERT INTO precos VALUES (?,?,?,?)", (url, agora(), p.preco, p.preco_referencia))
+    db.execute(
+        "UPDATE produtos SET nome=?, ean=COALESCE(?, ean), modelo=?, erros_seguidos=0 WHERE url=?",
+        (p.nome, p.ean, modelo, url),
+    )
+    # Só grava se o preço mudou ou se a última leitura igual tem mais de 24 h (poupa espaço)
+    ultimo = db.execute("SELECT preco, quando FROM precos WHERE url=? ORDER BY quando DESC LIMIT 1", (url,)).fetchone()
+    limite = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
+    if not ultimo or abs(ultimo[0] - p.preco) >= 0.01 or ultimo[1] < limite:
+        db.execute("INSERT INTO precos VALUES (?,?,?,?)", (url, agora(), p.preco, p.preco_referencia))
 
-    for a in avaliar(p, historico, outros, cfg, irmaos, oficial):
+    for a in avaliar(p, historico, outros, cfg, irmaos, oficial, mesmo_modelo):
         horas = cfg["horas_entre_alertas_repetidos"] if a.nivel == "erro" else cfg["horas_entre_promocoes_repetidas"]
         if not ja_avisado(db, url, p.preco, horas):
             db.execute("INSERT INTO alertas VALUES (?,?,?,?)", (url, agora(), p.preco, a.motivo))
@@ -237,6 +273,7 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
     alertas: list[Alerta] = []
     lidos = 0
     from apple import modelo_apple, precos_oficiais
+    from modelos import chave_modelo
 
     oficiais = precos_oficiais()
     if oficiais:
@@ -248,13 +285,15 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
             filtro = re.compile(c["filtro"], re.I) if c.get("filtro") else None
             cfg_cat = {**cfg, "preco_minimo_produto": c.get("preco_minimo", cfg["preco_minimo_produto"])}
             todos: list[Produto] = []
+            erro_cat = None
             try:
                 for p in listar(nav, c["url"], c.get("max_paginas", cfg["max_paginas"]), cfg["pausa_segundos"]):
                     if filtro and not filtro.search(p.nome):
                         continue
                     todos.append(p)
             except Exception as e:  # uma categoria com problemas não pára as outras
-                print(f"[erro] {c['nome']}: {str(e).splitlines()[0][:200]}")
+                erro_cat = str(e).splitlines()[0][:200]
+                print(f"[erro] {c['nome']}: {erro_cat}")
 
             # Versões do mesmo produto (cores, tamanhos, capacidades) para a regra dos "irmãos".
             # Inclui tamanhos que não lhe servem e sem stock: o preço deles também conta como referência.
@@ -270,18 +309,23 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
                 irmaos = [o.preco for o in grupos[chave_grupo(p)] if o is not p and o.url != p.url]
                 modelo = modelo_apple(p.nome, oficiais, cfg["apple_chip_minimo_mac"])
                 oficial = (modelo, oficiais[modelo]) if modelo else None
-                novos = registar(db, p, cfg_cat, irmaos, oficial)
+                chave = chave_modelo(p.nome, oficiais, cfg["apple_chip_minimo_mac"])
+                novos = registar(db, p, cfg_cat, irmaos, oficial, chave)
                 erros = [a for a in novos if a.nivel == "erro"]
                 if erros:
                     db.commit()
                     enviar(erros, cfg)  # possíveis erros: avisa logo, sem esperar pelo fim
                 alertas += novos
                 n += 1
+            db.execute("INSERT INTO saude VALUES (?,?,?,?)", (c["nome"], agora(), len(todos), erro_cat))
             db.commit()
             lidos += n
             print(f"  {c['nome']}: {n} produtos", flush=True)
+            if not todos and cfg.get("avisar_avarias"):
+                verificar_avaria(db, c["nome"], erro_cat, cfg)
     finally:
         nav.fechar()
+    limpar(db, cfg)
     n_erros = sum(a.nivel == "erro" for a in alertas)
     print(f"Total lido: {lidos}  Possíveis erros: {n_erros}  Promoções fortes: {len(alertas) - n_erros}")
     enviar_resumo([a for a in alertas if a.nivel == "promocao"], cfg)
@@ -321,6 +365,30 @@ def tamanho_serve(tamanho: str, aceites: list[str]) -> bool:
         return True
     primeiro = re.split(r"[\s/]+", t)[0].lstrip("W")
     return primeiro in {a.strip().upper() for a in aceites}
+
+
+def limpar(db: sqlite3.Connection, cfg: dict) -> None:
+    """Apaga leituras antigas para a base de dados não crescer sem fim."""
+    desde = (datetime.now(timezone.utc) - timedelta(days=cfg["dias_historico"])).isoformat()
+    for tabela in ("precos", "alertas", "saude"):
+        db.execute(f"DELETE FROM {tabela} WHERE quando < ?", (desde,))
+    db.commit()
+
+
+def verificar_avaria(db: sqlite3.Connection, categoria: str, erro: str | None, cfg: dict) -> None:
+    """Avisa se uma categoria que costumava ter produtos deu 0 nas duas últimas leituras."""
+    ultimas = [r[0] for r in db.execute(
+        "SELECT produtos FROM saude WHERE categoria=? ORDER BY quando DESC LIMIT 2", (categoria,))]
+    ja_funcionou = db.execute(
+        "SELECT 1 FROM saude WHERE categoria=? AND produtos>0 LIMIT 1", (categoria,)).fetchone()
+    if len(ultimas) < 2 or any(ultimas) or not ja_funcionou:
+        return
+    desde = (datetime.now(timezone.utc) - timedelta(hours=cfg["horas_entre_avisos_avaria"])).isoformat()
+    if db.execute("SELECT 1 FROM avisos_saude WHERE categoria=? AND quando>=?", (categoria, desde)).fetchone():
+        return
+    db.execute("INSERT INTO avisos_saude VALUES (?,?)", (categoria, agora()))
+    db.commit()
+    enviar_avaria(categoria, erro, cfg)
 
 
 def ja_avisado(db, url: str, preco: float, horas: float) -> bool:

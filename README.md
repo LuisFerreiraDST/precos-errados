@@ -21,6 +21,7 @@ Vigia **gaming**, **Apple** e **informática** na **Worten**, na **Radio Popular
 | Desconto face ao preço de referência | preço ≥ 65% abaixo do preço riscado (Worten) ou do PVPR (Radio Popular) |
 | Diferença entre lojas | preço ≥ 50% abaixo do mesmo EAN noutra loja |
 | Preço oficial Apple | iPhone/iPad/Mac/Watch ≥ 45% abaixo do preço "desde" desse modelo na apple.com/pt (qualquer loja, 1.ª leitura) |
+| Mesmo modelo noutras lojas | consolas, placas gráficas, processadores e Apple (modelo + capacidade) ≥ 45% abaixo da mediana de pelo menos 2 outras lojas |
 | Versões do mesmo produto | preço ≥ 50% abaixo das outras cores/tamanhos/versões do mesmo produto, na mesma loja e na mesma leitura |
 
 - Os limites mudam-se em `config.toml`.
@@ -122,7 +123,11 @@ python monitor.py verificar
 41 */3 * * * cd /caminho/precos-errados && .venv/bin/python monitor.py varrer moda >> monitor.log 2>&1
 ```
 
-**GitHub Actions**: `.github/workflows/verificar.yml` corre a eletrónica de hora a hora e a moda de 3 em 3 horas, e guarda `precos.db` no repositório. Crie os secrets `TELEGRAM_BOT_TOKEN` e `TELEGRAM_CHAT_ID` (ou `NTFY_TOPIC`). As lojas podem bloquear os IPs dos servidores do GitHub; se isso acontecer, use o cron em casa.
+**GitHub Actions (sem computador ligado)**: `.github/workflows/verificar.yml` corre a eletrónica de hora a hora e a moda de 3 em 3 horas, na cloud do GitHub e grátis num repositório público.
+1. Em *Settings → Secrets and variables → Actions → New repository secret*, crie `TELEGRAM_BOT_TOKEN` e `TELEGRAM_CHAT_ID`.
+2. Em *Actions*, ative os workflows e carregue em *Run workflow* para testar.
+
+Os limites e tamanhos vêm de `config.exemplo.toml`; o token nunca fica no código. O histórico de preços é guardado na cache do GitHub. A Amazon e a Tommy oficial costumam bloquear os servidores do GitHub.
 
 ## Limitações
 
@@ -137,6 +142,7 @@ python monitor.py verificar
 - **Amazon Espanha**: experimental. A partir de servidores (GitHub Actions, cloud) a Amazon responde quase sempre com erro 503. A partir de casa costuma funcionar melhor. Quando há bloqueio, a categoria é saltada e aparece um aviso no registo; não se tenta contornar. Os termos de utilização da Amazon não permitem recolha automática, por isso use com moderação e por sua conta.
 - **Saldos**: durante saldos fortes (ex.: Black Friday) há descontos legítimos de 60–70%. Se receber avisos a mais, suba `desconto_referencia` para 0.75 ou 0.80.
 - **Comparação entre lojas**: a Radio Popular mostra o EAN na listagem, mas a Worten não. Só funciona para produtos Worten vigiados pela página de produto (`adicionar`/`verificar`).
+- **Avarias**: se uma categoria der 0 produtos em duas leituras seguidas (a loja mudou o site ou está a bloquear), recebe um ⚠️ no Telegram, no máximo uma vez por dia.
 - **Mudanças nos sites**: se uma loja mudar o site, a categoria passa a dar 0 produtos. Nesse caso é preciso ajustar `listagens.py`.
 - **Erro manifesto**: um preço errado não garante a compra, porque a loja pode anular encomendas com erro manifesto de preço.
 - **Pausas**: respeite os termos de utilização das lojas e não reduza as pausas entre páginas.

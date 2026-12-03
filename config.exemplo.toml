@@ -23,6 +23,15 @@ max_promocoes_resumo = 25
 diferenca_oficial = 0.45            # possível erro se >= 45% abaixo do preço oficial
 promo_diferenca_oficial = 0.25      # promoção forte se >= 25% abaixo
 apple_chip_minimo_mac = 5           # Macs com chip anterior (M1–M4) não são comparados
+
+# Mesmo modelo noutras lojas: consolas, placas gráficas, processadores e Apple (modelo + capacidade)
+diferenca_modelo = 0.45             # possível erro se >= 45% abaixo da mediana das outras lojas
+promo_diferenca_modelo = 0.25       # promoção forte se >= 25% abaixo
+min_lojas_modelo = 2                # nº mínimo de outras lojas com o mesmo modelo
+
+# Aviso de avaria: categoria que deu 0 produtos em duas leituras seguidas
+avisar_avarias = true
+dias_historico = 60                 # leituras mais antigas são apagadas
 janela_historico = 10           # quantas leituras recentes entram na mediana
 preco_minimo_produto = 30.0     # ignora produtos cujo preço normal é inferior a isto
 horas_entre_alertas_repetidos = 24

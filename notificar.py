@@ -95,3 +95,16 @@ def enviar_resumo(promocoes: list[Alerta], cfg: dict) -> None:
     partes.append(atual)
     for parte in partes:
         _enviar_texto(parte, cfg, "Promoções fortes", prioridade="default")
+
+
+def enviar_avaria(categoria: str, erro: str | None, cfg: dict) -> None:
+    """Uma categoria deixou de devolver produtos: a loja mudou o site ou está a bloquear."""
+    texto = (
+        f"⚠️ Avaria: \"{categoria}\" deu 0 produtos nas duas últimas leituras.\n"
+        "A loja pode ter mudado o site ou estar a bloquear o acesso. Enquanto isto durar, "
+        "esta categoria não está a ser vigiada."
+    )
+    if erro:
+        texto += f"\nErro: {erro}"
+    print(texto, "\n")
+    _enviar_texto(texto, cfg, "Avaria no monitor", prioridade="default")
