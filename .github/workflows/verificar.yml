@@ -1,16 +1,12 @@
 name: Verificar preços
 
 on:
+  # O GitHub atrasa ou salta agendamentos em horas de muita carga. Por isso cada execução
+  # fica ligada ~5h30 a verificar de hora a hora; o agendamento só serve para arrancar a
+  # seguinte (se já houver uma a correr, a nova espera na fila).
   schedule:
-    - cron: "17 * * * *"     # eletrónica, de hora a hora (~20 min)
-    - cron: "41 */3 * * *"   # moda (Urban Project), de 3 em 3 horas
+    - cron: "23 */2 * * *"
   workflow_dispatch:
-    inputs:
-      parte:
-        description: "O que verificar"
-        type: choice
-        options: [eletronica, moda]
-        default: eletronica
 
 # Worten, Tommy oficial e Amazon bloqueiam os servidores do GitHub (HTTP 403):
 # essas três ficam no computador de casa (correr_eletronica.bat / correr_moda.bat).
@@ -23,7 +19,7 @@ concurrency:
 jobs:
   verificar:
     runs-on: ubuntu-latest
-    timeout-minutes: 80
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
 
@@ -49,18 +45,34 @@ jobs:
         # Usa os limites e tamanhos de config.exemplo.toml; o Telegram vem dos Secrets
         run: cp config.exemplo.toml config.toml
 
-      - name: Verificar
+      - name: Verificar (ciclo de ~5h30)
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           PYTHONUNBUFFERED: "1"
         run: |
-          if [ "${{ github.event.schedule }}" = "41 */3 * * *" ] || [ "${{ inputs.parte }}" = "moda" ]; then
-            python monitor.py varrer "urban project"
-          else
-            python monitor.py varrer "radio popular" globaldata castro auchan
-          fi
+          fim=$((SECONDS + 5*3600 + 1800))
+          volta=0
+          while [ $SECONDS -lt $fim ]; do
+            inicio=$SECONDS
+            echo "::group::Eletrónica (volta $volta)"
+            python monitor.py varrer "radio popular" globaldata castro auchan || true
+            echo "::endgroup::"
+            if [ $((volta % 3)) -eq 0 ]; then
+              echo "::group::Moda - Urban Project (volta $volta)"
+              python monitor.py varrer "urban project" || true
+              echo "::endgroup::"
+            fi
+            volta=$((volta + 1))
+            espera=$((3600 - (SECONDS - inicio)))
+            if [ $espera -gt 0 ] && [ $((SECONDS + espera)) -lt $fim ]; then
+              echo "A aguardar $((espera / 60)) min até à próxima volta"
+              sleep $espera
+            elif [ $espera -gt 0 ]; then
+              break
+            fi
+          done
 
       - name: Guardar histórico de preços
         if: always() && hashFiles('precos.db') != ''

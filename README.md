@@ -123,7 +123,7 @@ python monitor.py verificar
 41 */3 * * * cd /caminho/precos-errados && .venv/bin/python monitor.py varrer moda >> monitor.log 2>&1
 ```
 
-**GitHub Actions (sem computador ligado)**: `.github/workflows/verificar.yml` corre a eletrónica de hora a hora e a moda de 3 em 3 horas, na cloud do GitHub e grátis num repositório público.
+**GitHub Actions (sem computador ligado)**: `.github/workflows/verificar.yml` corre na cloud do GitHub, grátis num repositório público. Como o GitHub atrasa ou salta agendamentos em horas de muita carga, cada execução fica ligada ~5h30 e verifica a eletrónica de hora a hora e a Urban Project de 3 em 3 horas; um agendamento de 2 em 2 horas só serve para arrancar a execução seguinte. O GitHub desliga os agendamentos de repositórios sem atividade há 60 dias: se isso acontecer, volte a ativá-los em *Actions*.
 1. Em *Settings → Secrets and variables → Actions → New repository secret*, crie `TELEGRAM_BOT_TOKEN` e `TELEGRAM_CHAT_ID`.
 2. Em *Actions*, ative os workflows e carregue em *Run workflow* para testar.
 
