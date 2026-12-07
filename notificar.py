@@ -29,7 +29,9 @@ def formatar(a: Alerta) -> str:
     return "\n".join(linhas)
 
 
-def _enviar_texto(texto: str, cfg: dict, titulo: str, url_click: str | None = None, prioridade: str = "high") -> None:
+def _enviar_texto(texto: str, cfg: dict, titulo: str, url_click: str | None = None, prioridade: str = "high") -> bool:
+    """Envia por Telegram e/ou ntfy. Devolve True se pelo menos um canal aceitou a mensagem."""
+    entregue = False
     token = os.environ.get("TELEGRAM_BOT_TOKEN") or cfg.get("telegram_bot_token")
     chat = os.environ.get("TELEGRAM_CHAT_ID") or cfg.get("telegram_chat_id")
     if token and chat:
@@ -39,7 +41,9 @@ def _enviar_texto(texto: str, cfg: dict, titulo: str, url_click: str | None = No
                 json={"chat_id": chat, "text": texto, "disable_web_page_preview": True},
                 timeout=20,
             )
-            if not r.ok:
+            if r.ok:
+                entregue = True
+            else:
                 print(f"[aviso] Telegram falhou: {r.status_code} {r.text[:200]}")
         except requests.RequestException as e:
             print(f"[aviso] Telegram falhou: {e}")
@@ -51,10 +55,21 @@ def _enviar_texto(texto: str, cfg: dict, titulo: str, url_click: str | None = No
             cab["Click"] = url_click
         try:
             r = requests.post(f"https://ntfy.sh/{topico}", data=texto.encode("utf-8"), headers=cab, timeout=20)
-            if not r.ok:
+            if r.ok:
+                entregue = True
+            else:
                 print(f"[aviso] ntfy falhou: {r.status_code}")
         except requests.RequestException as e:
             print(f"[aviso] ntfy falhou: {e}")
+    return entregue
+
+
+def estado_envio(cfg: dict) -> str:
+    token = os.environ.get("TELEGRAM_BOT_TOKEN") or cfg.get("telegram_bot_token")
+    chat = os.environ.get("TELEGRAM_CHAT_ID") or cfg.get("telegram_chat_id")
+    if not token or not chat:
+        return "Telegram NÃO configurado: preencha telegram_bot_token e telegram_chat_id em config.toml"
+    return f"Telegram configurado (chat {chat})"
 
 
 def enviar(alertas: list[Alerta], cfg: dict) -> None:

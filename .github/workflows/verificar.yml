@@ -4,8 +4,10 @@ on:
   # O GitHub atrasa ou salta agendamentos em horas de muita carga. Por isso cada execução
   # fica ligada ~5h30 a verificar de hora a hora; o agendamento só serve para arrancar a
   # seguinte (se já houver uma a correr, a nova espera na fila).
-  schedule:
-    - cron: "23 */2 * * *"
+  # Agendamento desligado: o monitor corre no computador de casa.
+  # Para voltar a usar o GitHub, descomente as duas linhas seguintes.
+  # schedule:
+  #   - cron: "23 */2 * * *"
   workflow_dispatch:
 
 # Worten, Tommy oficial e Amazon bloqueiam os servidores do GitHub (HTTP 403):

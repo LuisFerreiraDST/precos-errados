@@ -5,5 +5,5 @@ cd "$(dirname "$0")"
 [ -d .venv ] || { echo "Corra primeiro: bash instalar.sh"; exit 1; }
 . .venv/bin/activate
 python monitor.py testar-aviso
-python monitor.py varrer worten
-python monitor.py varrer "tommy oficial" amazon
+python monitor.py varrer worten "radio popular" globaldata castro auchan
+python monitor.py varrer moda

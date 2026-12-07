@@ -129,9 +129,7 @@ python monitor.py verificar
 
 Os limites e tamanhos vêm de `config.exemplo.toml`; o token nunca fica no código. O histórico de preços é guardado na cache do GitHub.
 
-**Divisão de trabalho**: a Worten, a Tommy oficial e a Amazon bloqueiam os servidores do GitHub (HTTP 403). Por isso:
-- **GitHub (24 h por dia)**: Radio Popular, Globaldata, Castro, Auchan (de hora a hora) e Urban Project (de 3 em 3 horas).
-- **Computador de casa (quando ligado)**: Worten (`correr_eletronica.bat`, de hora a hora) e Tommy oficial + Amazon (`correr_moda.bat`, de 3 em 3 horas), agendados com `agendar.bat`.
+**Onde corre**: o agendamento no GitHub está desligado; o monitor corre no computador de casa (`agendar.bat`), onde todas as lojas funcionam. A partir do GitHub, a Worten, a Tommy oficial e a Amazon bloqueiam (HTTP 403) e o GitHub atrasa ou salta agendamentos. Para voltar a usar o GitHub, descomente o `schedule` em `.github/workflows/verificar.yml`.
 
 ## Limitações
 

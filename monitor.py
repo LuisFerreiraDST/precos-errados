@@ -444,7 +444,15 @@ def main() -> None:
     elif args.cmd == "listar":
         listar(db)
     elif args.cmd == "testar-aviso":
-        enviar([Alerta(Produto("worten", "https://www.worten.pt", "Produto de teste", 49.99), "teste", 499.99)], cfg)
+        from notificar import _enviar_texto, estado_envio, formatar
+
+        print(estado_envio(cfg))
+        teste = Alerta(Produto("worten", "https://www.worten.pt", "Produto de teste", 49.99), "teste", 499.99)
+        print(formatar(teste), "\n")
+        if _enviar_texto(formatar(teste), cfg, "Teste"):
+            print(">>> Mensagem de teste ENTREGUE. Veja a conversa com o seu bot no Telegram.")
+        else:
+            print(">>> A mensagem de teste NÃO foi entregue. Veja a linha [aviso] acima ou a configuração.")
 
 
 if __name__ == "__main__":
