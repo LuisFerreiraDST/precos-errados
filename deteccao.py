@@ -80,7 +80,10 @@ def _regras(
     queda = cfg["queda_historico"]
     if len(historico) >= cfg["min_observacoes"]:
         normal = median(historico[-cfg["janela_historico"]:])
-        if normal >= cfg["preco_minimo_produto"] and p.preco <= normal * (1 - queda):
+        # Se este preço (ou um mais baixo) já apareceu no histórico, é uma promoção que voltou,
+        # não um erro (ex.: 40 € em saldo -> 89,99 € -> 40 € outra vez)
+        ja_visto = min(historico) <= p.preco * 1.02
+        if normal >= cfg["preco_minimo_produto"] and p.preco <= normal * (1 - queda) and not ja_visto:
             alertas.append(Alerta(p, f"preço caiu face à mediana recente ({len(historico)} leituras)", normal))
 
     # 2) Desconto enorme face ao preço de referência da própria loja (riscado / PVPR)

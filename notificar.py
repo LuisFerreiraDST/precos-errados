@@ -34,6 +34,11 @@ def _enviar_texto(texto: str, cfg: dict, titulo: str, url_click: str | None = No
     entregue = False
     token = os.environ.get("TELEGRAM_BOT_TOKEN") or cfg.get("telegram_bot_token")
     chat = os.environ.get("TELEGRAM_CHAT_ID") or cfg.get("telegram_chat_id")
+    topico = os.environ.get("NTFY_TOPIC") or cfg.get("ntfy_topic")
+    if not (token and chat) and not topico:
+        print("[aviso] MENSAGEM NÃO ENVIADA: Telegram não configurado "
+              f"(token {'ok' if token else 'EM FALTA'}, chat_id {'ok' if chat else 'EM FALTA'}). "
+              "Preencha telegram_bot_token e telegram_chat_id em config.toml.")
     if token and chat:
         try:
             r = requests.post(
@@ -48,7 +53,6 @@ def _enviar_texto(texto: str, cfg: dict, titulo: str, url_click: str | None = No
         except requests.RequestException as e:
             print(f"[aviso] Telegram falhou: {e}")
 
-    topico = os.environ.get("NTFY_TOPIC") or cfg.get("ntfy_topic")
     if topico:
         cab = {"Title": titulo, "Priority": prioridade}
         if url_click:
@@ -123,3 +127,17 @@ def enviar_avaria(categoria: str, erro: str | None, cfg: dict) -> None:
         texto += f"\nErro: {erro}"
     print(texto, "\n")
     _enviar_texto(texto, cfg, "Avaria no monitor", prioridade="default")
+
+
+def enviar_sinal_de_vida(estatisticas: dict, cfg: dict) -> None:
+    """Uma mensagem por dia a confirmar que o monitor está a correr."""
+    linhas = [
+        "🟢 Monitor de preços ativo",
+        f"Últimas 24 h: {estatisticas['leituras']} leituras, {estatisticas['produtos']} preços lidos",
+        f"Possíveis erros: {estatisticas['erros']}  ·  Promoções fortes: {estatisticas['promocoes']}",
+    ]
+    if estatisticas.get("sem_produtos"):
+        linhas.append("Sem produtos na última leitura: " + ", ".join(estatisticas["sem_produtos"][:8]))
+    texto = "\n".join(linhas)
+    print(texto, "\n")
+    _enviar_texto(texto, cfg, "Monitor ativo", prioridade="low")

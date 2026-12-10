@@ -31,6 +31,8 @@ min_lojas_modelo = 2                # nº mínimo de outras lojas com o mesmo mo
 
 # Aviso de avaria: categoria que deu 0 produtos em duas leituras seguidas
 avisar_avarias = true
+sinal_de_vida_diario = true        # uma mensagem por dia: "🟢 Monitor ativo" com o resumo das últimas 24 h
+hora_sinal_de_vida = 9
 dias_historico = 60                 # leituras mais antigas são apagadas
 janela_historico = 10           # quantas leituras recentes entram na mediana
 preco_minimo_produto = 30.0     # ignora produtos cujo preço normal é inferior a isto

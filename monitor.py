@@ -60,6 +60,8 @@ CONFIG_PADRAO = {
     # Aviso de avaria: categoria que passou a dar 0 produtos (a loja mudou o site ou bloqueou)
     "dias_historico": 60,             # leituras mais antigas são apagadas
     "avisar_avarias": True,
+    "sinal_de_vida_diario": True,     # uma mensagem por dia a dizer que o monitor está a correr
+    "hora_sinal_de_vida": 9,          # a partir desta hora (hora do computador)
     "horas_entre_avisos_avaria": 24,
     "janela_historico": 10,
     "preco_minimo_produto": 30.0,     # ignora produtos baratos (evita ruído)
@@ -100,11 +102,14 @@ def abrir_bd(cfg: dict) -> sqlite3.Connection:
         CREATE TABLE IF NOT EXISTS alertas (url TEXT, quando TEXT, preco REAL, motivo TEXT);
         CREATE TABLE IF NOT EXISTS saude (categoria TEXT, quando TEXT, produtos INTEGER, erro TEXT);
         CREATE TABLE IF NOT EXISTS avisos_saude (categoria TEXT, quando TEXT);
+        CREATE TABLE IF NOT EXISTS sinais_de_vida (dia TEXT PRIMARY KEY);
         """
     )
     colunas = {r[1] for r in db.execute("PRAGMA table_info(produtos)")}
     if "modelo" not in colunas:  # bases de dados criadas por versões anteriores
         db.execute("ALTER TABLE produtos ADD COLUMN modelo TEXT")
+    if "nivel" not in {r[1] for r in db.execute("PRAGMA table_info(alertas)")}:
+        db.execute("ALTER TABLE alertas ADD COLUMN nivel TEXT DEFAULT 'erro'")
     db.execute("CREATE INDEX IF NOT EXISTS i_modelo ON produtos(modelo)")
     return db
 
@@ -256,7 +261,10 @@ def registar(
     for a in avaliar(p, historico, outros, cfg, irmaos, oficial, mesmo_modelo):
         horas = cfg["horas_entre_alertas_repetidos"] if a.nivel == "erro" else cfg["horas_entre_promocoes_repetidas"]
         if not ja_avisado(db, url, p.preco, horas):
-            db.execute("INSERT INTO alertas VALUES (?,?,?,?)", (url, agora(), p.preco, a.motivo))
+            db.execute(
+                "INSERT INTO alertas(url, quando, preco, motivo, nivel) VALUES (?,?,?,?,?)",
+                (url, agora(), p.preco, a.motivo, a.nivel),
+            )
             return [a]
     return []
 
@@ -330,6 +338,7 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
     n_erros = sum(a.nivel == "erro" for a in alertas)
     print(f"Total lido: {lidos}  Possíveis erros: {n_erros}  Promoções fortes: {len(alertas) - n_erros}")
     enviar_resumo([a for a in alertas if a.nivel == "promocao"], cfg)
+    sinal_de_vida(db, cfg)
 
 
 _CORES = (
@@ -366,6 +375,37 @@ def tamanho_serve(tamanho: str, aceites: list[str]) -> bool:
         return True
     primeiro = re.split(r"[\s/]+", t)[0].lstrip("W")
     return primeiro in {a.strip().upper() for a in aceites}
+
+
+def sinal_de_vida(db: sqlite3.Connection, cfg: dict) -> None:
+    """Uma vez por dia (a partir de hora_sinal_de_vida) envia o resumo das últimas 24 h."""
+    if not cfg.get("sinal_de_vida_diario"):
+        return
+    local = datetime.now().astimezone()
+    if local.hour < cfg["hora_sinal_de_vida"]:
+        return
+    dia = local.date().isoformat()
+    if db.execute("SELECT 1 FROM sinais_de_vida WHERE dia=?", (dia,)).fetchone():
+        return
+    desde = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
+    leituras, produtos = db.execute("SELECT COUNT(*), COALESCE(SUM(produtos),0) FROM saude WHERE quando>=?", (desde,)).fetchone()
+    ultimas = db.execute(
+        """SELECT categoria, produtos FROM saude s WHERE quando = (SELECT MAX(quando) FROM saude WHERE categoria=s.categoria)"""
+    ).fetchall()
+    from notificar import enviar_sinal_de_vida
+
+    enviar_sinal_de_vida(
+        {
+            "leituras": leituras,
+            "produtos": produtos,
+            "erros": db.execute("SELECT COUNT(*) FROM alertas WHERE quando>=? AND nivel='erro'", (desde,)).fetchone()[0],
+            "promocoes": db.execute("SELECT COUNT(*) FROM alertas WHERE quando>=? AND nivel='promocao'", (desde,)).fetchone()[0],
+            "sem_produtos": [c for c, n in ultimas if not n],
+        },
+        cfg,
+    )
+    db.execute("INSERT INTO sinais_de_vida VALUES (?)", (dia,))
+    db.commit()
 
 
 def limpar(db: sqlite3.Connection, cfg: dict) -> None:
