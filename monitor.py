@@ -60,7 +60,13 @@ CONFIG_PADRAO = {
     # Aviso de avaria: categoria que passou a dar 0 produtos (a loja mudou o site ou bloqueou)
     "dias_historico": 60,             # leituras mais antigas são apagadas
     "avisar_avarias": True,
-    "sinal_de_vida_diario": True,     # uma mensagem por dia a dizer que o monitor está a correr
+    "sinal_de_vida_diario": True,
+    # Lista de desejos: alvo automático = mediana de 30 dias (todas as lojas) menos o desconto
+    "desejos_automaticos": True,
+    "desejos_desconto": 0.30,         # por omissão; a roupa usa desconto = 0.60 no desejos.toml
+    "desejos_dias_historico": 30,
+    "desejos_abaixo_minimo": 0.10,    # e pelo menos 10% abaixo do mais barato visto nos 30 dias
+    "desejos_dias_minimos": 3,        # dias com leituras antes de trocar o alvo fixo pelo automático     # uma mensagem por dia a dizer que o monitor está a correr
     "hora_sinal_de_vida": 9,          # a partir desta hora (hora do computador)
     "horas_entre_avisos_avaria": 24,
     "janela_historico": 10,
@@ -179,9 +185,10 @@ def verificar(db: sqlite3.Connection, cfg: dict, sessao, limite: int | None) -> 
     linhas = db.execute("SELECT url FROM produtos WHERE ativo=1 ORDER BY loja, url").fetchall()
     urls = [r[0] for r in linhas][: limite or None]
     print(f"A verificar {len(urls)} produtos…")
-    from desejos import carregar
+    from desejos import calcular_alvos, carregar
 
     desejos = carregar(PASTA / "desejos.toml")
+    calcular_alvos(db, desejos, cfg)
     alertas: list[Alerta] = []
     ultimo_pedido: dict[str, float] = {}
     ok = falhas = 0
@@ -291,7 +298,11 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
 
     desejos = carregar(PASTA / "desejos.toml")
     if desejos:
-        print(f"  Lista de desejos: {len(desejos)} produtos com preço-alvo", flush=True)
+        from desejos import calcular_alvos
+
+        calcular_alvos(db, desejos, cfg)
+        auto = sum(1 for d in desejos if d.alvo_auto and not d.fixo)
+        print(f"  Lista de desejos: {len(desejos)} produtos com preço-alvo ({auto} com alvo automático)", flush=True)
     oficiais = precos_oficiais()
     if oficiais:
         print(f"  Preços oficiais Apple: {len(oficiais)} modelos", flush=True)

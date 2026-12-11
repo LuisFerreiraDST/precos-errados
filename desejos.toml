@@ -7,6 +7,13 @@
 #   excluir       (opcional) expressão com palavras que NÃO podem aparecer, ex.: "max|plus"
 #   preco_minimo  (opcional) ignora abaixo deste valor
 #   lojas         (opcional) só estas lojas, ex.: ["worten", "radiopopular"]
+#   desconto      (opcional) alvo automático = mediana dos últimos 30 dias menos esta
+#                 percentagem (0.30 = 30%). Por omissão 0.30; a roupa usa 0.60.
+#   fixo = true   (opcional) usar sempre o preco_maximo, nunca o alvo automático
+#
+# O preco_maximo é o alvo inicial: assim que houver 3 dias de leituras, o alvo passa
+# a ser calculado automaticamente com os preços dos últimos 30 dias de todas as lojas:
+# tem de estar "desconto" abaixo da mediana E 10% abaixo do mais barato visto no mês.
 #
 # Capas, películas, cabos, recondicionados e afins são ignorados automaticamente
 # (acrescente incluir_acessorios = true se quiser mesmo um acessório).
@@ -84,6 +91,7 @@ preco_maximo = 59
 nome = "Razer Viper V4 Pro"   # hoje 147–180 €
 procurar = ["viper v4 pro"]
 preco_maximo = 99
+fixo = true   # o seu valor: não muda com o preço médio
 
 [[desejo]]
 nome = "Razer Viper V3 Pro"   # hoje 80–190 €
@@ -300,6 +308,7 @@ nome = "iPhone 18 Pro"   # hoje desde 1499 €
 procurar = ["iphone 18 pro"]
 excluir = "max"
 preco_maximo = 1050
+fixo = true   # o seu valor: não muda com o preço médio
 
 [[desejo]]
 nome = "iPhone 18 Pro Max"   # hoje desde 1649 €
@@ -342,513 +351,613 @@ preco_maximo = 329
 nome = "Camisa Tommy Hilfiger"   # normal ~120 €, hoje desde 40 €
 procurar = ["camisa tommy hilfiger"]
 preco_maximo = 29
+desconto = 0.60
 
 [[desejo]]
 nome = "Camisola Tommy Hilfiger"   # normal ~140 €, hoje desde 52 €
 procurar = ["camisola tommy hilfiger"]
 preco_maximo = 39
+desconto = 0.60
 
 [[desejo]]
 nome = "Casaco / Blusão Tommy Hilfiger"   # normal ~305 €, hoje desde 112 €
 procurar = ["casaco tommy hilfiger", "blusao tommy hilfiger", "parka tommy hilfiger", "kispo tommy hilfiger", "colete tommy hilfiger"]
 excluir = "malha"
 preco_maximo = 84
+desconto = 0.60
 
 [[desejo]]
 nome = "Ténis / Sapatilhas Tommy Hilfiger"   # normal ~110 €, hoje desde 48 €
 procurar = ["tenis tommy hilfiger", "sapatilhas tommy hilfiger"]
 preco_maximo = 34
+desconto = 0.60
 
 [[desejo]]
 nome = "Mala Tommy Hilfiger"   # normal ~130 €, hoje desde 64 €
 procurar = ["mala tommy hilfiger", "bolsa tommy hilfiger", "mochila tommy hilfiger"]
 preco_maximo = 49
+desconto = 0.60
 
 [[desejo]]
 nome = "Polo Tommy Jeans"   # normal ~120 €, hoje desde 120 €
 procurar = ["polo tommy jeans"]
 preco_maximo = 44
+desconto = 0.60
 
 [[desejo]]
 nome = "Camisa Tommy Jeans"   # normal ~100 €, hoje desde 100 €
 procurar = ["camisa tommy jeans"]
 preco_maximo = 34
+desconto = 0.60
 
 [[desejo]]
 nome = "T-shirt Tommy Jeans"   # normal ~45 €, hoje desde 30 €
 procurar = ["t shirt tommy jeans", "tshirt tommy jeans"]
 preco_maximo = 17
+desconto = 0.60
 
 [[desejo]]
 nome = "Sweatshirt / Hoodie Tommy Jeans"   # normal ~120 €, hoje desde 70 €
 procurar = ["sweat tommy jeans", "sweatshirt tommy jeans", "hoodie tommy jeans"]
 preco_maximo = 44
+desconto = 0.60
 
 [[desejo]]
 nome = "Camisola Tommy Jeans"   # normal ~120 €, hoje desde 120 €
 procurar = ["camisola tommy jeans"]
 preco_maximo = 44
+desconto = 0.60
 
 [[desejo]]
 nome = "Casaco / Blusão Tommy Jeans"   # normal ~220 €, hoje desde 200 €
 procurar = ["casaco tommy jeans", "blusao tommy jeans", "parka tommy jeans", "kispo tommy jeans", "colete tommy jeans"]
 excluir = "malha"
 preco_maximo = 84
+desconto = 0.60
 
 [[desejo]]
 nome = "Calças / Jeans Tommy Jeans"   # normal ~100 €, hoje desde 80 €
 procurar = ["calcas tommy jeans"]
 preco_maximo = 34
+desconto = 0.60
 
 [[desejo]]
 nome = "Ténis / Sapatilhas Tommy Jeans"   # normal ~110 €, hoje desde 40 €
 procurar = ["tenis tommy jeans", "sapatilhas tommy jeans"]
 preco_maximo = 29
+desconto = 0.60
 
 [[desejo]]
 nome = "Mala Tommy Jeans"   # normal ~100 €, hoje desde 80 €
 procurar = ["mala tommy jeans", "bolsa tommy jeans", "mochila tommy jeans"]
 preco_maximo = 34
+desconto = 0.60
 
 [[desejo]]
 nome = "Boné Tommy Jeans"   # normal ~45 €, hoje desde 35 €
 procurar = ["bone tommy jeans", "cap tommy jeans"]
 preco_maximo = 17
+desconto = 0.60
 
 [[desejo]]
 nome = "Camisa Calvin Klein"   # normal ~100 €, hoje desde 100 €
 procurar = ["camisa calvin klein"]
 preco_maximo = 34
+desconto = 0.60
 
 [[desejo]]
 nome = "T-shirt Calvin Klein"   # normal ~40 €, hoje desde 35 €
 procurar = ["t shirt calvin klein", "tshirt calvin klein"]
 preco_maximo = 15
+desconto = 0.60
 
 [[desejo]]
 nome = "Sweatshirt / Hoodie Calvin Klein"   # normal ~100 €, hoje desde 40 €
 procurar = ["sweat calvin klein", "sweatshirt calvin klein", "hoodie calvin klein"]
 preco_maximo = 29
+desconto = 0.60
 
 [[desejo]]
 nome = "Camisola Calvin Klein"   # normal ~90 €, hoje desde 90 €
 procurar = ["camisola calvin klein"]
 preco_maximo = 34
+desconto = 0.60
 
 [[desejo]]
 nome = "Casaco / Blusão Calvin Klein"   # normal ~230 €, hoje desde 200 €
 procurar = ["casaco calvin klein", "blusao calvin klein", "parka calvin klein", "kispo calvin klein", "colete calvin klein"]
 excluir = "malha"
 preco_maximo = 89
+desconto = 0.60
 
 [[desejo]]
 nome = "Calças / Jeans Calvin Klein"   # normal ~120 €, hoje desde 36 €
 procurar = ["calcas calvin klein", "jeans calvin klein"]
 preco_maximo = 24
+desconto = 0.60
 
 [[desejo]]
 nome = "Ténis / Sapatilhas Calvin Klein"   # normal ~130 €, hoje desde 64 €
 procurar = ["tenis calvin klein", "sapatilhas calvin klein"]
 preco_maximo = 49
+desconto = 0.60
 
 [[desejo]]
 nome = "Mala Calvin Klein"   # normal ~130 €, hoje desde 48 €
 procurar = ["mala calvin klein", "bolsa calvin klein", "mochila calvin klein"]
 preco_maximo = 34
+desconto = 0.60
 
 [[desejo]]
 nome = "Polo Ralph Lauren"   # normal ~130 €, hoje desde 120 €
 procurar = ["polo ralph lauren"]
 preco_maximo = 49
+desconto = 0.60
 
 [[desejo]]
 nome = "Camisa Ralph Lauren"   # normal ~150 €, hoje desde 140 €
 procurar = ["camisa ralph lauren"]
 preco_maximo = 54
+desconto = 0.60
 
 [[desejo]]
 nome = "T-shirt Ralph Lauren"   # normal ~85 €, hoje desde 80 €
 procurar = ["t shirt ralph lauren", "tshirt ralph lauren"]
 preco_maximo = 29
+desconto = 0.60
 
 [[desejo]]
 nome = "Sweatshirt / Hoodie Ralph Lauren"   # normal ~185 €, hoje desde 185 €
 procurar = ["sweat ralph lauren", "sweatshirt ralph lauren", "hoodie ralph lauren"]
 preco_maximo = 69
+desconto = 0.60
 
 [[desejo]]
 nome = "Camisola Ralph Lauren"   # normal ~215 €, hoje desde 200 €
 procurar = ["camisola ralph lauren"]
 preco_maximo = 84
+desconto = 0.60
 
 [[desejo]]
 nome = "Casaco / Blusão Ralph Lauren"   # normal ~495 €, hoje desde 395 €
 procurar = ["casaco ralph lauren", "blusao ralph lauren", "parka ralph lauren", "kispo ralph lauren", "colete ralph lauren"]
 excluir = "malha"
 preco_maximo = 194
+desconto = 0.60
 
 [[desejo]]
 nome = "Calças / Jeans Ralph Lauren"   # normal ~165 €, hoje desde 155 €
 procurar = ["calcas ralph lauren", "jeans ralph lauren"]
 preco_maximo = 64
+desconto = 0.60
 
 [[desejo]]
 nome = "Ténis / Sapatilhas Ralph Lauren"   # normal ~135 €, hoje desde 135 €
 procurar = ["tenis ralph lauren", "sapatilhas ralph lauren"]
 preco_maximo = 49
+desconto = 0.60
 
 [[desejo]]
 nome = "Mala Ralph Lauren"   # normal ~235 €, hoje desde 145 €
 procurar = ["mala ralph lauren", "bolsa ralph lauren", "mochila ralph lauren"]
 preco_maximo = 89
+desconto = 0.60
 
 [[desejo]]
 nome = "Polo Lacoste"   # normal ~160 €, hoje desde 130 €
 procurar = ["polo lacoste"]
 preco_maximo = 59
+desconto = 0.60
 
 [[desejo]]
 nome = "Camisa Lacoste"   # normal ~140 €, hoje desde 130 €
 procurar = ["camisa lacoste"]
 preco_maximo = 54
+desconto = 0.60
 
 [[desejo]]
 nome = "T-shirt Lacoste"   # normal ~75 €, hoje desde 65 €
 procurar = ["t shirt lacoste", "tshirt lacoste"]
 preco_maximo = 29
+desconto = 0.60
 
 [[desejo]]
 nome = "Sweatshirt / Hoodie Lacoste"   # normal ~170 €, hoje desde 130 €
 procurar = ["sweat lacoste", "sweatshirt lacoste", "hoodie lacoste"]
 preco_maximo = 64
+desconto = 0.60
 
 [[desejo]]
 nome = "Camisola Lacoste"   # normal ~170 €, hoje desde 130 €
 procurar = ["camisola lacoste"]
 preco_maximo = 64
+desconto = 0.60
 
 [[desejo]]
 nome = "Casaco / Blusão Lacoste"   # normal ~285 €, hoje desde 140 €
 procurar = ["casaco lacoste", "blusao lacoste", "parka lacoste", "kispo lacoste", "colete lacoste"]
 excluir = "malha"
 preco_maximo = 109
+desconto = 0.60
 
 [[desejo]]
 nome = "Calças / Jeans Lacoste"   # normal ~165 €, hoje desde 150 €
 procurar = ["calcas lacoste", "jeans lacoste"]
 preco_maximo = 64
+desconto = 0.60
 
 [[desejo]]
 nome = "Ténis / Sapatilhas Lacoste"   # normal ~150 €, hoje desde 120 €
 procurar = ["tenis lacoste", "sapatilhas lacoste"]
 preco_maximo = 59
+desconto = 0.60
 
 [[desejo]]
 nome = "Mala Lacoste"   # normal ~142 €, hoje desde 95 €
 procurar = ["mala lacoste", "bolsa lacoste", "mochila lacoste"]
 preco_maximo = 54
+desconto = 0.60
 
 [[desejo]]
 nome = "Camisa Boss"   # normal ~100 €, hoje desde 90 €
 procurar = ["camisa boss"]
 preco_maximo = 34
+desconto = 0.60
 
 [[desejo]]
 nome = "T-shirt Boss"   # normal ~50 €, hoje desde 50 €
 procurar = ["t shirt boss", "tshirt boss"]
 preco_maximo = 19
+desconto = 0.60
 
 [[desejo]]
 nome = "Sweatshirt / Hoodie Boss"   # normal ~120 €, hoje desde 120 €
 procurar = ["sweat boss", "sweatshirt boss", "hoodie boss"]
 preco_maximo = 44
+desconto = 0.60
 
 [[desejo]]
 nome = "Camisola Boss"   # normal ~140 €, hoje desde 130 €
 procurar = ["camisola boss"]
 preco_maximo = 54
+desconto = 0.60
 
 [[desejo]]
 nome = "Casaco / Blusão Boss"   # normal ~200 €, hoje desde 150 €
 procurar = ["casaco boss", "blusao boss", "parka boss", "kispo boss", "colete boss"]
 excluir = "malha"
 preco_maximo = 74
+desconto = 0.60
 
 [[desejo]]
 nome = "Calças / Jeans Boss"   # normal ~150 €, hoje desde 130 €
 procurar = ["calcas boss", "jeans boss"]
 preco_maximo = 54
+desconto = 0.60
 
 [[desejo]]
 nome = "Ténis / Sapatilhas Boss"   # normal ~180 €, hoje desde 160 €
 procurar = ["tenis boss", "sapatilhas boss"]
 preco_maximo = 69
+desconto = 0.60
 
 [[desejo]]
 nome = "Camisa Hugo"   # normal ~100 €, hoje desde 100 €
 procurar = ["camisa hugo"]
 preco_maximo = 34
+desconto = 0.60
 
 [[desejo]]
 nome = "T-shirt Hugo"   # normal ~70 €, hoje desde 50 €
 procurar = ["t shirt hugo", "tshirt hugo"]
 preco_maximo = 24
+desconto = 0.60
 
 [[desejo]]
 nome = "Sweatshirt / Hoodie Hugo"   # normal ~120 €, hoje desde 110 €
 procurar = ["sweat hugo", "sweatshirt hugo", "hoodie hugo"]
 preco_maximo = 44
+desconto = 0.60
 
 [[desejo]]
 nome = "Casaco / Blusão Hugo"   # normal ~379 €, hoje desde 350 €
 procurar = ["casaco hugo", "blusao hugo", "parka hugo", "kispo hugo", "colete hugo"]
 excluir = "malha"
 preco_maximo = 149
+desconto = 0.60
 
 [[desejo]]
 nome = "Calças / Jeans Hugo"   # normal ~120 €, hoje desde 120 €
 procurar = ["calcas hugo", "jeans hugo"]
 preco_maximo = 44
+desconto = 0.60
 
 [[desejo]]
 nome = "T-shirt Armani Exchange"   # normal ~60 €, hoje desde 60 €
 procurar = ["t shirt armani exchange", "tshirt armani exchange"]
 preco_maximo = 19
+desconto = 0.60
 
 [[desejo]]
 nome = "Sweatshirt / Hoodie Armani Exchange"   # normal ~125 €, hoje desde 125 €
 procurar = ["sweat armani exchange", "sweatshirt armani exchange", "hoodie armani exchange"]
 preco_maximo = 44
+desconto = 0.60
 
 [[desejo]]
 nome = "Camisola Armani Exchange"   # normal ~135 €, hoje desde 115 €
 procurar = ["camisola armani exchange"]
 preco_maximo = 49
+desconto = 0.60
 
 [[desejo]]
 nome = "Casaco / Blusão Armani Exchange"   # normal ~285 €, hoje desde 155 €
 procurar = ["casaco armani exchange", "blusao armani exchange", "parka armani exchange", "kispo armani exchange", "colete armani exchange"]
 excluir = "malha"
 preco_maximo = 109
+desconto = 0.60
 
 [[desejo]]
 nome = "Calças / Jeans Armani Exchange"   # normal ~190 €, hoje desde 155 €
 procurar = ["calcas armani exchange", "jeans armani exchange"]
 preco_maximo = 74
+desconto = 0.60
 
 [[desejo]]
 nome = "Ténis / Sapatilhas Armani Exchange"   # normal ~167 €, hoje desde 145 €
 procurar = ["tenis armani exchange", "sapatilhas armani exchange"]
 preco_maximo = 64
+desconto = 0.60
 
 [[desejo]]
 nome = "Boné Armani Exchange"   # normal ~70 €, hoje desde 70 €
 procurar = ["bone armani exchange", "cap armani exchange"]
 preco_maximo = 24
+desconto = 0.60
 
 [[desejo]]
 nome = "Polo Gant"   # normal ~130 €, hoje desde 130 €
 procurar = ["polo gant"]
 preco_maximo = 49
+desconto = 0.60
 
 [[desejo]]
 nome = "Camisa Gant"   # normal ~100 €, hoje desde 100 €
 procurar = ["camisa gant"]
 preco_maximo = 39
+desconto = 0.60
 
 [[desejo]]
 nome = "T-shirt Gant"   # normal ~50 €, hoje desde 50 €
 procurar = ["t shirt gant", "tshirt gant"]
 preco_maximo = 19
+desconto = 0.60
 
 [[desejo]]
 nome = "Sweatshirt / Hoodie Gant"   # normal ~120 €, hoje desde 110 €
 procurar = ["sweat gant", "sweatshirt gant", "hoodie gant"]
 preco_maximo = 44
+desconto = 0.60
 
 [[desejo]]
 nome = "Camisola Gant"   # normal ~120 €, hoje desde 120 €
 procurar = ["camisola gant"]
 preco_maximo = 44
+desconto = 0.60
 
 [[desejo]]
 nome = "Ténis / Sapatilhas Gant"   # normal ~130 €, hoje desde 120 €
 procurar = ["tenis gant", "sapatilhas gant"]
 preco_maximo = 49
+desconto = 0.60
 
 [[desejo]]
 nome = "Polo Fred Perry"   # normal ~100 €, hoje desde 100 €
 procurar = ["polo fred perry"]
 preco_maximo = 39
+desconto = 0.60
 
 [[desejo]]
 nome = "T-shirt Fred Perry"   # normal ~70 €, hoje desde 50 €
 procurar = ["t shirt fred perry", "tshirt fred perry"]
 preco_maximo = 24
+desconto = 0.60
 
 [[desejo]]
 nome = "Sweatshirt / Hoodie Fred Perry"   # normal ~125 €, hoje desde 120 €
 procurar = ["sweat fred perry", "sweatshirt fred perry", "hoodie fred perry"]
 preco_maximo = 49
+desconto = 0.60
 
 [[desejo]]
 nome = "Camisola Fred Perry"   # normal ~130 €, hoje desde 130 €
 procurar = ["camisola fred perry"]
 preco_maximo = 49
+desconto = 0.60
 
 [[desejo]]
 nome = "Casaco / Blusão Fred Perry"   # normal ~260 €, hoje desde 240 €
 procurar = ["casaco fred perry", "blusao fred perry", "parka fred perry", "kispo fred perry", "colete fred perry"]
 excluir = "malha"
 preco_maximo = 99
+desconto = 0.60
 
 [[desejo]]
 nome = "Ténis / Sapatilhas Fred Perry"   # normal ~120 €, hoje desde 120 €
 procurar = ["tenis fred perry", "sapatilhas fred perry"]
 preco_maximo = 44
+desconto = 0.60
 
 [[desejo]]
 nome = "Calças / Jeans Michael Kors"   # normal ~130 €, hoje desde 130 €
 procurar = ["calcas michael kors", "jeans michael kors"]
 preco_maximo = 49
+desconto = 0.60
 
 [[desejo]]
 nome = "Ténis / Sapatilhas Michael Kors"   # normal ~176 €, hoje desde 126 €
 procurar = ["tenis michael kors", "sapatilhas michael kors"]
 preco_maximo = 69
+desconto = 0.60
 
 [[desejo]]
 nome = "Mala Michael Kors"   # normal ~227 €, hoje desde 160 €
 procurar = ["mala michael kors", "bolsa michael kors", "mochila michael kors"]
 preco_maximo = 89
+desconto = 0.60
 
 [[desejo]]
 nome = "Polo Karl Lagerfeld"   # normal ~155 €, hoje desde 120 €
 procurar = ["polo karl lagerfeld"]
 preco_maximo = 59
+desconto = 0.60
 
 [[desejo]]
 nome = "T-shirt Karl Lagerfeld"   # normal ~120 €, hoje desde 90 €
 procurar = ["t shirt karl lagerfeld", "tshirt karl lagerfeld"]
 preco_maximo = 44
+desconto = 0.60
 
 [[desejo]]
 nome = "Ténis / Sapatilhas Karl Lagerfeld"   # normal ~200 €, hoje desde 200 €
 procurar = ["tenis karl lagerfeld", "sapatilhas karl lagerfeld"]
 preco_maximo = 74
+desconto = 0.60
 
 [[desejo]]
 nome = "Mala Karl Lagerfeld"   # normal ~150 €, hoje desde 100 €
 procurar = ["mala karl lagerfeld", "bolsa karl lagerfeld", "mochila karl lagerfeld"]
 preco_maximo = 54
+desconto = 0.60
 
 [[desejo]]
 nome = "Sweatshirt / Hoodie The North Face"   # normal ~95 €, hoje desde 36 €
 procurar = ["sweat north face", "sweatshirt north face", "hoodie north face"]
 preco_maximo = 24
+desconto = 0.60
 
 [[desejo]]
 nome = "T-shirt Diesel"   # normal ~85 €, hoje desde 75 €
 procurar = ["t shirt diesel", "tshirt diesel"]
 preco_maximo = 29
+desconto = 0.60
 
 [[desejo]]
 nome = "Sweatshirt / Hoodie Diesel"   # normal ~185 €, hoje desde 185 €
 procurar = ["sweat diesel", "sweatshirt diesel", "hoodie diesel"]
 preco_maximo = 69
+desconto = 0.60
 
 [[desejo]]
 nome = "Casaco / Blusão Diesel"   # normal ~445 €, hoje desde 395 €
 procurar = ["casaco diesel", "blusao diesel", "parka diesel", "kispo diesel", "colete diesel"]
 excluir = "malha"
 preco_maximo = 174
+desconto = 0.60
 
 [[desejo]]
 nome = "Calças / Jeans Diesel"   # normal ~175 €, hoje desde 140 €
 procurar = ["calcas diesel", "jeans diesel"]
 preco_maximo = 69
+desconto = 0.60
 
 [[desejo]]
 nome = "Ténis / Sapatilhas Diesel"   # normal ~190 €, hoje desde 185 €
 procurar = ["tenis diesel", "sapatilhas diesel"]
 preco_maximo = 74
+desconto = 0.60
 
 [[desejo]]
 nome = "Mala Diesel"   # normal ~430 €, hoje desde 375 €
 procurar = ["mala diesel", "bolsa diesel", "mochila diesel"]
 preco_maximo = 169
+desconto = 0.60
 
 [[desejo]]
 nome = "Boné Diesel"   # normal ~70 €, hoje desde 70 €
 procurar = ["bone diesel", "cap diesel"]
 preco_maximo = 24
+desconto = 0.60
 
 [[desejo]]
 nome = "T-shirt Carhartt WIP"   # normal ~45 €, hoje desde 35 €
 procurar = ["t shirt carhartt", "tshirt carhartt"]
 preco_maximo = 18
+desconto = 0.60
 
 [[desejo]]
 nome = "Sweatshirt / Hoodie Carhartt WIP"   # normal ~139 €, hoje desde 99 €
 procurar = ["sweat carhartt", "sweatshirt carhartt", "hoodie carhartt"]
 preco_maximo = 54
+desconto = 0.60
 
 [[desejo]]
 nome = "Casaco / Blusão Carhartt WIP"   # normal ~139 €, hoje desde 139 €
 procurar = ["casaco carhartt", "blusao carhartt", "parka carhartt", "kispo carhartt", "colete carhartt"]
 excluir = "malha"
 preco_maximo = 54
+desconto = 0.60
 
 [[desejo]]
 nome = "Calças / Jeans Carhartt WIP"   # normal ~99 €, hoje desde 99 €
 procurar = ["calcas carhartt", "jeans carhartt"]
 preco_maximo = 34
+desconto = 0.60
 
 [[desejo]]
 nome = "Polo Levi's"   # normal ~57 €, hoje desde 39 €
 procurar = ["polo levi"]
 preco_maximo = 19
+desconto = 0.60
 
 [[desejo]]
 nome = "T-shirt Levi's"   # normal ~27 €, hoje desde 25 €
 procurar = ["t shirt levi", "tshirt levi"]
 preco_maximo = 12
+desconto = 0.60
 
 [[desejo]]
 nome = "Sweatshirt / Hoodie Levi's"   # normal ~72 €, hoje desde 55 €
 procurar = ["sweat levi", "sweatshirt levi", "hoodie levi"]
 preco_maximo = 24
+desconto = 0.60
 
 [[desejo]]
 nome = "Casaco / Blusão Levi's"   # normal ~94 €, hoje desde 79 €
 procurar = ["casaco levi", "blusao levi", "parka levi", "kispo levi", "colete levi"]
 excluir = "malha"
 preco_maximo = 34
+desconto = 0.60
 
 [[desejo]]
 nome = "Calças / Jeans Levi's"   # normal ~79 €, hoje desde 69 €
 procurar = ["calcas levi", "jeans levi"]
 preco_maximo = 29
+desconto = 0.60
 
 [[desejo]]
 nome = "Sweatshirt / Hoodie Nike"   # normal ~65 €, hoje desde 65 €
 procurar = ["sweat nike", "sweatshirt nike", "hoodie nike"]
 preco_maximo = 24
+desconto = 0.60
 
 [[desejo]]
 nome = "Calças / Jeans Nike"   # normal ~60 €, hoje desde 55 €
 procurar = ["calcas nike", "jeans nike"]
 preco_maximo = 19
+desconto = 0.60
 
 [[desejo]]
 nome = "Ténis / Sapatilhas Nike"   # normal ~120 €, hoje desde 90 €
 procurar = ["tenis nike", "sapatilhas nike"]
 preco_maximo = 44
+desconto = 0.60
 
 [[desejo]]
 nome = "Ténis / Sapatilhas New Balance"   # normal ~140 €, hoje desde 120 €
 procurar = ["tenis new balance", "sapatilhas new balance"]
 preco_maximo = 54
+desconto = 0.60
 
 
 # ---------------------------------------------- Tommy Hilfiger: peças com poucos dados
@@ -856,16 +965,19 @@ preco_maximo = 54
 nome = "Polo Tommy Hilfiger"
 procurar = ["polo tommy hilfiger"]
 preco_maximo = 34
+desconto = 0.60
 
 [[desejo]]
 nome = "T-shirt Tommy Hilfiger"
 procurar = ["t shirt tommy hilfiger", "tshirt tommy hilfiger"]
 preco_maximo = 22
+desconto = 0.60
 
 [[desejo]]
 nome = "Sweatshirt / Hoodie Tommy Hilfiger"
 procurar = ["sweatshirt tommy hilfiger", "sweat tommy hilfiger", "hoodie tommy hilfiger"]
 preco_maximo = 39
+desconto = 0.60
 
 # ---------------------------------------------- Tommy Hilfiger loja oficial (nomes em inglês)
 [[desejo]]
@@ -874,18 +986,21 @@ procurar = ["jacket", "puffer", "parka", "coat", "gilet"]
 excluir = "shirt jacket"
 lojas = ["tommy"]
 preco_maximo = 79
+desconto = 0.60
 
 [[desejo]]
 nome = "Tommy oficial: camisola"
 procurar = ["jumper", "sweater", "cardigan"]
 lojas = ["tommy"]
 preco_maximo = 45
+desconto = 0.60
 
 [[desejo]]
 nome = "Tommy oficial: polo"
 procurar = ["polo"]
 lojas = ["tommy"]
 preco_maximo = 34
+desconto = 0.60
 
 [[desejo]]
 nome = "Tommy oficial: camisa"
@@ -893,21 +1008,25 @@ procurar = ["shirt"]
 excluir = "t-shirt|tee|jacket"
 lojas = ["tommy"]
 preco_maximo = 34
+desconto = 0.60
 
 [[desejo]]
 nome = "Tommy oficial: sweatshirt / hoodie"
 procurar = ["sweatshirt", "hoodie"]
 lojas = ["tommy"]
 preco_maximo = 44
+desconto = 0.60
 
 [[desejo]]
 nome = "Tommy oficial: ténis"
 procurar = ["trainers", "sneakers"]
 lojas = ["tommy"]
 preco_maximo = 49
+desconto = 0.60
 
 [[desejo]]
 nome = "Tommy oficial: jeans"
 procurar = ["jeans"]
 lojas = ["tommy"]
 preco_maximo = 39
+desconto = 0.60

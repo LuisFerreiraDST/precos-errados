@@ -22,6 +22,8 @@ def formatar(a: Alerta) -> str:
         if p.tamanho:
             linhas.append(f"Tamanho: {p.tamanho}")
         linhas.append(f"Agora: {p.preco:.2f} € (o seu alvo: até {a.preco_normal:.2f} €)")
+        if "mediana" in a.motivo:
+            linhas.append(a.motivo.split("(", 1)[1].rstrip(")"))
         if p.preco_referencia:
             linhas.append(f"Preço de referência da loja: {p.preco_referencia:.2f} €")
         if p.nota:
