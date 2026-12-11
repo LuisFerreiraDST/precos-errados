@@ -13,6 +13,19 @@ Vigia **gaming**, **Apple** e **informática** na **Worten**, na **Radio Popular
 - 🚨 **Possível erro**: limites altos (tabela abaixo). Uma mensagem por produto, enviada assim que a categoria acaba de ser lida.
 - 🔥 **Promoção forte**: as mesmas regras com limites mais baixos (≥50% abaixo do preço riscado, ≥30% de queda face ao histórico, ≥35% abaixo das outras versões ou de outra loja). Chegam **numa só mensagem de resumo** no fim de cada leitura, com os maiores descontos primeiro. A mesma promoção só volta a aparecer ao fim de 7 dias. Para desligar: `avisar_promocoes = false`.
 
+### Lista de desejos (preço-alvo)
+
+Em `desejos.toml` escreve os produtos que quer e o preço que considera excelente. Em cada leitura todas as lojas são comparadas com a lista; se algum aparecer ao preço-alvo ou abaixo, chega logo um **🎯 Preço-alvo atingido**. Exemplo:
+
+```toml
+[[desejo]]
+nome = "Razer Viper V4 Pro"
+procurar = "viper v4 pro"   # todas estas palavras têm de aparecer no nome
+preco_maximo = 99
+```
+
+Capas, películas, cabos e recondicionados são ignorados automaticamente. O produto tem de estar numa das categorias vigiadas (`categorias.toml`).
+
 ### Quando é que um preço é "errado"
 
 | Regra | Quando dispara (padrão) |
