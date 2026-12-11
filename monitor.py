@@ -609,6 +609,8 @@ def main() -> None:
     sub.add_parser("listar"); sub.add_parser("testar-aviso"); sub.add_parser("configurar")
     rel = sub.add_parser("relatorio"); rel.add_argument("--nao-abrir", action="store_true")
     rel.add_argument("--ler", action="store_true", help="faz antes uma leitura completa de tecnologia (todas as lojas)")
+    rel.add_argument("--resumo-telegram", action="store_true", help="envia um resumo dos destaques para o Telegram")
+    rel.add_argument("--link", help="link do relatório publicado, para incluir no resumo")
     args = ap.parse_args()
 
     if args.cmd == "configurar":
@@ -641,13 +643,21 @@ def main() -> None:
         # e não envia avisos: é só para o relatório.
         cfg_a = {**cfg, "base_dados": "analise.db", "telegram_bot_token": "", "ntfy_topic": "",
                  "avisar_promocoes": False, "avisar_avarias": False, "sinal_de_vida_diario": False}
-        os.environ.pop("TELEGRAM_BOT_TOKEN", None)
-        os.environ.pop("NTFY_TOPIC", None)
+        env_tg = {k: os.environ.pop(k) for k in ("TELEGRAM_BOT_TOKEN", "NTFY_TOPIC") if k in os.environ}
         db_a = abrir_bd(cfg_a)
         if args.ler:
             print("Leitura completa de tecnologia (demora cerca de 1h15)...")
             varrer(db_a, cfg_a, PASTA / "categorias_analise.toml", None)
         gerar(db_a, PASTA / "relatorio.html", abrir=not args.nao_abrir)
+        os.environ.update(env_tg)
+        if args.resumo_telegram:
+            from notificar import _enviar_texto
+            from relatorio import resumo_telegram
+
+            texto = resumo_telegram(gerar.ultimo, args.link)
+            print(texto)
+            if _enviar_texto(texto, cfg, "Relatório de preços", url_click=args.link, prioridade="default"):
+                print(">>> Resumo enviado para o Telegram.")
     elif args.cmd == "listar":
         listar(db)
     elif args.cmd == "testar-aviso":

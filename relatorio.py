@@ -65,12 +65,18 @@ def codigos(nome):
 
 def analisar(db: sqlite3.Connection) -> dict:
     rows = db.execute(
-        """SELECT p.loja, p.url, p.nome, pc.preco, pc.preco_referencia FROM produtos p
+        """SELECT p.loja, p.url, p.nome, pc.preco, pc.preco_referencia, pc.quando FROM produtos p
            JOIN precos pc ON pc.url = p.url
            WHERE pc.quando = (SELECT MAX(quando) FROM precos WHERE url = p.url) AND p.loja IN (%s)"""
         % ",".join(f"'{l}'" for l in LOJAS)
     ).fetchall()
-    prods = [dict(loja=l, url=u, nome=n or "", preco=pr, ref=ref) for l, u, n, pr, ref in rows if pr and pr > 0]
+    def hora(q):  # "2026-12-11T16:58:..." UTC -> "11/12 16:58" na hora local do computador
+        from datetime import datetime
+        try:
+            return datetime.fromisoformat(q).astimezone().strftime("%d/%m %H:%M")
+        except ValueError:
+            return ""
+    prods = [dict(loja=l, url=u, nome=n or "", preco=pr, ref=ref, lido=hora(q)) for l, u, n, pr, ref, q in rows if pr and pr > 0]
     por_loja = defaultdict(int)
     for p in prods:
         por_loja[LOJAS[p["loja"]]] += 1
@@ -78,7 +84,7 @@ def analisar(db: sqlite3.Connection) -> dict:
 
     def junta(p, metodo, normal, detalhe, comparados=None):
         desc = 1 - p["preco"] / normal
-        achados.append(dict(loja=LOJAS[p["loja"]], nome=p["nome"], url=p["url"].split("#")[0], preco=round(p["preco"], 2),
+        achados.append(dict(loja=LOJAS[p["loja"]], nome=p["nome"], url=p["url"].split("#")[0], preco=round(p["preco"], 2), lido=p["lido"],
                             normal=round(normal, 2), desconto=round(desc, 3), metodo=metodo, detalhe=detalhe,
                             comparados=comparados or []))
 
@@ -130,7 +136,7 @@ def analisar(db: sqlite3.Connection) -> dict:
         if dif >= 0.10 and ident not in ja:
             ja.add(ident)
             diferencas.append(dict(nome=barato["nome"], modelo=chave.split(":")[-1].upper(), diferenca=round(dif, 3),
-                                   lojas=[dict(loja=LOJAS[p["loja"]], preco=round(p["preco"], 2), url=p["url"].split("#")[0]) for p in ordem]))
+                                   lojas=[dict(loja=LOJAS[p["loja"]], preco=round(p["preco"], 2), url=p["url"].split("#")[0], lido=p["lido"]) for p in ordem]))
     diferencas.sort(key=lambda d: -d["diferenca"])
 
     # 2) Desconto face ao preço riscado / PVPR da própria loja
@@ -180,8 +186,30 @@ def analisar(db: sqlite3.Connection) -> dict:
     return res
 
 
+def resumo_telegram(res: dict, link: str | None) -> str:
+    """Mensagem curta com os destaques do relatório."""
+    jogo = re.compile(r"^\s*jogo\b", re.I)
+    dest = [a for a in res["achados"] if not jogo.match(a["nome"])]
+    conf = sorted([a for a in dest if any(m != "Desconto face ao preço riscado" for m in a["metodos"]) or a["preco"] >= 500],
+                  key=lambda a: -a["preco"])[:5]
+    linhas = [f"📊 Relatório de preços de tecnologia — {res['data']}",
+              f"{res['produtos']} preços lidos em {len(res['por_loja'])} lojas · {len(res['achados'])} descontos fora do normal"]
+    if conf:
+        linhas.append("\nDestaques:")
+        for a in conf:
+            linhas.append(f"• -{a['desconto']:.0%} {a['nome'][:60]} — {a['loja']} {a['preco']:.2f} € (normal {a['normal']:.2f} €)")
+    if res["diferencas"]:
+        d = res["diferencas"][0]
+        linhas.append(f"\nMaior diferença entre lojas: {d['nome'][:50]} — {d['lojas'][0]['loja']} {d['lojas'][0]['preco']:.2f} € vs "
+                      f"{d['lojas'][-1]['loja']} {d['lojas'][-1]['preco']:.2f} €")
+    if link:
+        linhas.append(f"\nRelatório completo: {link}")
+    return "\n".join(linhas)
+
+
 def gerar(db: sqlite3.Connection, saida: Path, abrir: bool = True) -> Path:
     res = analisar(db)
+    gerar.ultimo = res
     dados = json.dumps(res, ensure_ascii=False).replace("</", "<\\/")
     saida.write_text(MODELO_HTML.read_text(encoding="utf-8").replace("__DADOS__", dados), encoding="utf-8")
     print(f"Relatório: {res['produtos']} preços, {len(res['achados'])} descontos fora do normal -> {saida}")
