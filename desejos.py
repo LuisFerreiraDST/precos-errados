@@ -114,6 +114,8 @@ def calcular_alvos(db, desejos: list[Desejo], cfg: dict) -> None:
             for url, preco, quando in db.execute(
                 f"SELECT url, preco, quando FROM precos WHERE quando>=? AND url IN ({marcas})", (desde, *lote)
             ):
+                if preco < d.preco_minimo:  # acessórios baratos não contam para o preço habitual
+                    continue
                 precos.append(preco)
                 dias.add(quando[:10])
         if len(dias) < cfg.get("desejos_dias_minimos", 1) or len(precos) < 3:

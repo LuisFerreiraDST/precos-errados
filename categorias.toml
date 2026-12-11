@@ -163,6 +163,31 @@ nome = "Globaldata - Áudio PC (headsets)"
 url = "https://www.globaldata.pt/perifericos/pc-audio"
 max_paginas = 10
 
+[[categoria]]
+nome = "Globaldata - Motherboards"
+url = "https://www.globaldata.pt/componentes/motherboards"
+max_paginas = 15
+
+[[categoria]]
+nome = "Globaldata - Fontes de alimentação"
+url = "https://www.globaldata.pt/componentes/fontes-de-alimentacao"
+max_paginas = 10
+
+[[categoria]]
+nome = "Globaldata - Caixas"
+url = "https://www.globaldata.pt/componentes/caixas"
+max_paginas = 10
+
+[[categoria]]
+nome = "Globaldata - Refrigeração (coolers e AIO)"
+url = "https://www.globaldata.pt/componentes/cooling"
+max_paginas = 10
+
+[[categoria]]
+nome = "Globaldata - Streaming (microfones, webcams, Elgato)"
+url = "https://www.globaldata.pt/perifericos/streaming"
+max_paginas = 8
+
 # ------------------------------------------------------------- Castro Electrónica
 # Loja sobretudo de componentes e peças; aqui só o que interessa a gaming.
 [[categoria]]

@@ -50,7 +50,7 @@ Capas, películas, cabos e recondicionados são ignorados automaticamente. O pro
 
 **Radio Popular**: iPhone e Apple Watch, iPad, Mac, consolas, PlayStation, Nintendo, Xbox, desktop gaming, monitores, ratos, headsets e cadeiras gaming.
 
-**Globaldata**: placas gráficas, processadores, SSD, memórias RAM, portáteis, Apple, consolas, monitores, ratos, teclados, gamepads e headsets.
+**Globaldata**: placas gráficas, processadores, SSD, memórias RAM, motherboards, fontes, caixas, refrigeração, streaming, portáteis, Apple, consolas, monitores, ratos, teclados, gamepads e headsets.
 
 **Auchan**: gaming (consolas, jogos, acessórios, monitores), iPhone, iPad, portáteis gaming e MacBook, Apple Watch.
 
