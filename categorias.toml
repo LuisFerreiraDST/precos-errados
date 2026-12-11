@@ -242,6 +242,86 @@ url = "https://www.urbanprojectstore.com/pt/marcas/lacoste_1053.html"
 max_paginas = 30
 preco_minimo = 20
 
+# ------------------------------------------------ Urban Project: marcas premium
+# Menos páginas por marca para a leitura não demorar demasiado (cada produto é uma página)
+[[categoria]]
+nome = "Moda - Urban Project - Boss"
+url = "https://www.urbanprojectstore.com/pt/marcas/boss_1017.html"
+max_paginas = 8
+preco_minimo = 20
+
+[[categoria]]
+nome = "Moda - Urban Project - Hugo"
+url = "https://www.urbanprojectstore.com/pt/marcas/hugo_1049.html"
+max_paginas = 8
+preco_minimo = 20
+
+[[categoria]]
+nome = "Moda - Urban Project - Armani Exchange"
+url = "https://www.urbanprojectstore.com/pt/marcas/armani-exchange_1013.html"
+max_paginas = 8
+preco_minimo = 20
+
+[[categoria]]
+nome = "Moda - Urban Project - Gant"
+url = "https://www.urbanprojectstore.com/pt/marcas/gant_1040.html"
+max_paginas = 8
+preco_minimo = 20
+
+[[categoria]]
+nome = "Moda - Urban Project - Fred Perry"
+url = "https://www.urbanprojectstore.com/pt/marcas/fred-perry_1038.html"
+max_paginas = 8
+preco_minimo = 20
+
+[[categoria]]
+nome = "Moda - Urban Project - Michael Kors"
+url = "https://www.urbanprojectstore.com/pt/marcas/michael-kors_1126.html"
+max_paginas = 8
+preco_minimo = 20
+
+[[categoria]]
+nome = "Moda - Urban Project - Karl Lagerfeld"
+url = "https://www.urbanprojectstore.com/pt/marcas/karl-lagerfeld_1052.html"
+max_paginas = 8
+preco_minimo = 20
+
+[[categoria]]
+nome = "Moda - Urban Project - The North Face"
+url = "https://www.urbanprojectstore.com/pt/marcas/the-north-face_1085.html"
+max_paginas = 8
+preco_minimo = 20
+
+[[categoria]]
+nome = "Moda - Urban Project - Diesel"
+url = "https://www.urbanprojectstore.com/pt/marcas/diesel_1031.html"
+max_paginas = 8
+preco_minimo = 20
+
+[[categoria]]
+nome = "Moda - Urban Project - Carhartt WIP"
+url = "https://www.urbanprojectstore.com/pt/marcas/carhartt-wip_1019.html"
+max_paginas = 8
+preco_minimo = 20
+
+[[categoria]]
+nome = "Moda - Urban Project - Levi's"
+url = "https://www.urbanprojectstore.com/pt/marcas/levis_1056.html"
+max_paginas = 8
+preco_minimo = 20
+
+[[categoria]]
+nome = "Moda - Urban Project - Nike"
+url = "https://www.urbanprojectstore.com/pt/marcas/nike_1793.html"
+max_paginas = 8
+preco_minimo = 20
+
+[[categoria]]
+nome = "Moda - Urban Project - New Balance"
+url = "https://www.urbanprojectstore.com/pt/marcas/new-balance_1061.html"
+max_paginas = 8
+preco_minimo = 20
+
 # ------------------------------------------------- Tommy Hilfiger (loja oficial)
 # Saldos de homem. Para senhora acrescente um bloco com .../womens-sale
 [[categoria]]
