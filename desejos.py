@@ -41,6 +41,7 @@ class Desejo:
     incluir_acessorios: bool = False
     desconto: float | None = None    # alvo automático = mediana de 30 dias x (1 - desconto)
     fixo: bool = False               # true = usar sempre preco_maximo, nunca o automático
+    padrao: re.Pattern | None = None  # alternativa a "procurar": expressão regular sobre o nome
     alvo_auto: float | None = None   # calculado em cada leitura a partir do histórico
     mediana: float | None = None
     minimo_30d: float | None = None
@@ -53,9 +54,13 @@ class Desejo:
         """O produto corresponde a este desejo (ignora o preço)?"""
         if self.lojas and loja not in self.lojas:
             return False
-        n = f" {_norm(nome)} "
-        if not any(all(f" {w} " in n or (len(w) > 3 and w in n) for w in palavras) for palavras in self.alternativas):
-            return False
+        if self.padrao is not None:
+            if not self.padrao.search(nome):
+                return False
+        else:
+            n = f" {_norm(nome)} "
+            if not any(all(f" {w} " in n or (len(w) > 3 and w in n) for w in palavras) for palavras in self.alternativas):
+                return False
         if not self.incluir_acessorios and _ACESSORIOS.search(nome):
             return False
         return not (self.excluir and self.excluir.search(nome))
@@ -72,8 +77,8 @@ def carregar(caminho: Path) -> list[Desejo]:
         try:
             desejos.append(
                 Desejo(
-                    nome=d.get("nome") or str(d["procurar"]),
-                    alternativas=[_norm(x).split() for x in ([d["procurar"]] if isinstance(d["procurar"], str) else d["procurar"])],
+                    nome=d.get("nome") or str(d.get("procurar") or d["padrao"]),
+                    alternativas=[_norm(x).split() for x in ([d["procurar"]] if isinstance(d.get("procurar", []), str) else d.get("procurar", []))],
                     preco_maximo=float(d["preco_maximo"]),
                     excluir=re.compile(d["excluir"], re.I) if d.get("excluir") else None,
                     preco_minimo=float(d.get("preco_minimo", 0)),
@@ -81,6 +86,7 @@ def carregar(caminho: Path) -> list[Desejo]:
                     incluir_acessorios=bool(d.get("incluir_acessorios", False)),
                     desconto=float(d["desconto"]) if "desconto" in d else None,
                     fixo=bool(d.get("fixo", False)),
+                    padrao=re.compile(d["padrao"], re.I) if d.get("padrao") else None,
                 )
             )
         except (KeyError, ValueError, re.error) as e:

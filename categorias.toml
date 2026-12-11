@@ -183,11 +183,6 @@ nome = "Globaldata - Refrigeração (coolers e AIO)"
 url = "https://www.globaldata.pt/componentes/cooling"
 max_paginas = 10
 
-[[categoria]]
-nome = "Globaldata - Streaming (microfones, webcams, Elgato)"
-url = "https://www.globaldata.pt/perifericos/streaming"
-max_paginas = 8
-
 # ------------------------------------------------------------- Castro Electrónica
 # Loja sobretudo de componentes e peças; aqui só o que interessa a gaming.
 [[categoria]]

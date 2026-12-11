@@ -265,17 +265,6 @@ nome = "WD Black SN850X 2TB"   # hoje ~470 €
 procurar = ["sn850x 2tb", "sn850x 2 tb"]
 preco_maximo = 329
 
-# ============================================================ MONITORES
-[[desejo]]
-nome = "Monitor 27\" OLED / QD-OLED"   # hoje desde 329 €
-procurar = ["monitor 27 oled", "monitor 27 qd oled", "monitor oled 27", "monitor qd oled 27"]
-preco_maximo = 279
-
-[[desejo]]
-nome = "Monitor 32\" OLED / QD-OLED"   # hoje desde 594 €
-procurar = ["monitor 32 oled", "monitor 32 qd oled", "monitor 31 5 qd oled", "monitor oled 32"]
-preco_maximo = 499
-
 # ============================================================ DESKTOPS E PORTÁTEIS GAMING
 [[desejo]]
 nome = "Desktop gaming com RTX 5060 / 5060 Ti"   # hoje desde 1149 €
@@ -388,68 +377,6 @@ procurar = ["so dimm 32gb ddr5", "sodimm 32gb ddr5"]
 excluir = "\\bpc\\b|computador"
 preco_maximo = 249
 
-# ============================================================ MONITORES
-[[desejo]]
-nome = "Monitor 24\"/25\" Full HD gaming"   # hoje: habitual ~119 €, mais barato 70 €
-procurar = ["monitor 24 fhd", "monitor 24 full hd", "monitor 23 8 fhd", "monitor 23 8 full hd", "monitor 24 5 fhd", "monitor 24 5 full hd", "monitor 25 fhd", "monitor 25 full hd"]
-excluir = "oled"
-preco_minimo = 60
-preco_maximo = 66
-
-[[desejo]]
-nome = "Monitor 27\" Full HD gaming"   # hoje: habitual ~150 €, mais barato 92 €
-procurar = ["monitor 27 fhd", "monitor 27 full hd"]
-excluir = "oled"
-preco_minimo = 60
-preco_maximo = 87
-
-[[desejo]]
-nome = "Monitor 27\" QHD"   # hoje: habitual ~218 €, mais barato 130 €
-procurar = ["monitor 27 qhd", "monitor 27 wqhd", "monitor 27 quad hd"]
-excluir = "oled|ultra.?wide|uhd|4k"
-preco_minimo = 80
-preco_maximo = 123
-
-[[desejo]]
-nome = "Monitor 27\" 4K"   # hoje: habitual ~400 €, mais barato 169 €
-procurar = ["monitor 27 4k", "monitor 27 uhd"]
-excluir = "oled"
-preco_minimo = 120
-preco_maximo = 160
-
-[[desejo]]
-nome = "Monitor 32\" QHD"   # hoje: habitual ~299 €, mais barato 170 €
-procurar = ["monitor 32 qhd", "monitor 32 wqhd", "monitor 31 5 qhd", "monitor 31 5 wqhd", "monitor 32 quad hd"]
-excluir = "oled|uhd|4k"
-preco_minimo = 100
-preco_maximo = 161
-
-[[desejo]]
-nome = "Monitor 32\" 4K"   # hoje: habitual ~600 €, mais barato 219 €
-procurar = ["monitor 32 4k", "monitor 32 uhd", "monitor 31 5 4k", "monitor 31 5 uhd"]
-excluir = "oled"
-preco_minimo = 150
-preco_maximo = 208
-
-[[desejo]]
-nome = "Monitor ultrawide 34\""   # hoje: habitual ~330 €, mais barato 220 €
-procurar = ["monitor 34 ultra wide", "monitor 34 ultrawide", "monitor 34 wqhd", "monitor 34 uwqhd"]
-excluir = "oled"
-preco_minimo = 150
-preco_maximo = 208
-
-[[desejo]]
-nome = "Monitor ultrawide 34\" OLED"   # hoje: habitual ~790 €, mais barato 599 €
-procurar = ["monitor 34 oled", "monitor 34 qd oled"]
-preco_minimo = 300
-preco_maximo = 569
-
-[[desejo]]
-nome = "Monitor super ultrawide 49\""   # hoje: habitual ~899 €, mais barato 700 €
-procurar = ["monitor 49"]
-preco_minimo = 300
-preco_maximo = 664
-
 # ============================================================ SSD
 [[desejo]]
 nome = "SSD NVMe Gen4 1TB"   # hoje: habitual ~190 €, mais barato 150 €
@@ -551,44 +478,6 @@ nome = "Arctic Liquid Freezer III"   # hoje: habitual ~70 €, mais barato 60 �
 procurar = ["liquid freezer iii"]
 preco_maximo = 55
 
-# ============================================================ STREAMING
-[[desejo]]
-nome = "Elgato Stream Deck"   # hoje: habitual ~160 €, mais barato 70 €
-procurar = ["stream deck"]
-preco_minimo = 40
-preco_maximo = 66
-
-[[desejo]]
-nome = "Elgato Facecam"   # ainda sem preços lidos: valor inicial
-procurar = ["facecam"]
-preco_maximo = 99
-
-[[desejo]]
-nome = "Placa de captura Elgato"   # hoje: habitual ~280 €, mais barato 110 €
-procurar = ["elgato hd60", "elgato 4k"]
-preco_maximo = 104
-
-[[desejo]]
-nome = "Microfone Shure MV7"   # ainda sem preços lidos: valor inicial
-procurar = ["shure mv7"]
-preco_maximo = 169
-
-[[desejo]]
-nome = "Microfone HyperX QuadCast"   # hoje: habitual ~150 €, mais barato 100 €
-procurar = ["quadcast"]
-preco_maximo = 94
-
-[[desejo]]
-nome = "Microfone Razer Seiren"   # hoje: habitual ~57 €, mais barato 40 €
-procurar = ["seiren"]
-excluir = "suporte|bra[cç]o"
-preco_maximo = 37
-
-[[desejo]]
-nome = "Webcam Logitech Brio 4K"   # hoje: habitual ~176 €, mais barato 103 €
-procurar = ["brio 4k"]
-preco_maximo = 97
-
 # ============================================================ CADEIRAS GAMING
 [[desejo]]
 nome = "Cadeira gaming Noblechairs"   # hoje: habitual ~420 €, mais barato 285 €
@@ -613,6 +502,63 @@ nome = "Cadeira gaming (qualquer)"   # hoje: habitual ~250 €, mais barato 80 �
 procurar = ["cadeira gaming"]
 preco_minimo = 60
 preco_maximo = 75
+
+# ============================================================ MONITORES PARA CS2
+# Taxa de atualização alta (240 Hz ou mais), 24-27". "padrao" é uma expressão que lê
+# o tamanho e os Hz no nome do monitor.
+[[desejo]]
+nome = "Monitor CS2: 24-25\" 360 Hz ou mais (TN / Fast IPS)"   # hoje: habitual ~700 €, mais barato 260 €
+padrao = "^monitor(?!.*oled)(?=.*\\b2(?:3[.,]8|4(?:[.,][15])?|5)\\s?(?:\"|”|'|pol))(?=.*\\b(?:3[6-9]\\d|[4-6]\\d\\d)\\s?hz)"
+preco_minimo = 60
+preco_maximo = 246
+
+[[desejo]]
+nome = "Monitor CS2: 24-25\" 240-300 Hz"   # hoje: habitual ~157 €, mais barato 95 €
+padrao = "^monitor(?!.*oled)(?=.*\\b2(?:3[.,]8|4(?:[.,][15])?|5)\\s?(?:\"|”|'|pol))(?=.*\\b(?:2[4-9]\\d|300)\\s?hz)"
+preco_minimo = 60
+preco_maximo = 90
+
+[[desejo]]
+nome = "Monitor CS2: 27\" 240 Hz ou mais (não OLED)"   # hoje: habitual ~213 €, mais barato 110 €
+padrao = "^monitor(?!.*oled)(?=.*\\b2(?:6[.,][57]|7)\\s?(?:\"|”|'|pol))(?=.*\\b(?:2[4-9]\\d|[3-6]\\d\\d)\\s?hz)"
+preco_minimo = 60
+preco_maximo = 104
+
+[[desejo]]
+nome = "Monitor CS2: OLED 24-27\" 240-300 Hz"   # hoje: habitual ~460 €, mais barato 329 €
+padrao = "^monitor(?=.*oled)(?=.*(?:\\b2(?:3[.,]8|4(?:[.,][15])?|5)\\s?(?:\"|”|'|pol)|\\b2(?:6[.,][57]|7)\\s?(?:\"|”|'|pol)))(?=.*\\b(?:2[4-9]\\d|300)\\s?hz)"
+preco_minimo = 60
+preco_maximo = 312
+
+[[desejo]]
+nome = "Monitor CS2: OLED 360 Hz ou mais"   # hoje: habitual ~675 €, mais barato 479 €
+padrao = "^monitor(?=.*oled)(?=.*\\b(?:3[6-9]\\d|[4-6]\\d\\d)\\s?hz)"
+preco_minimo = 60
+preco_maximo = 455
+
+[[desejo]]
+nome = "BenQ Zowie XL2546 (DyAc)"   # hoje: XL2546X+ ~480 €
+procurar = ["xl2546"]
+preco_minimo = 60
+preco_maximo = 379
+
+[[desejo]]
+nome = "BenQ Zowie XL2566 (400 Hz, DyAc 2)"   # hoje: XL2566X+ ~610 €
+procurar = ["xl2566"]
+preco_minimo = 60
+preco_maximo = 489
+
+[[desejo]]
+nome = "BenQ Zowie XL2586 (600 Hz, DyAc 2)"   # hoje: XL2586X+ ~1199 €
+procurar = ["xl2586"]
+preco_minimo = 60
+preco_maximo = 949
+
+[[desejo]]
+nome = "BenQ Zowie XL2540"   # hoje: habitual ~350 €, mais barato 320 €
+procurar = ["xl2540"]
+preco_minimo = 60
+preco_maximo = 279
 
 # ============================================================ ROUPA (Urban Project)
 [[desejo]]

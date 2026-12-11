@@ -24,7 +24,7 @@ procurar = "viper v4 pro"   # todas estas palavras têm de aparecer no nome
 preco_maximo = 99
 ```
 
-Capas, películas, cabos e recondicionados são ignorados automaticamente. O produto tem de estar numa das categorias vigiadas (`categorias.toml`).
+Em vez de `procurar` pode usar `padrao`, uma expressão regular sobre o nome (usada nos monitores para CS2, para filtrar tamanho e Hz). Capas, películas, cabos e recondicionados são ignorados automaticamente. O produto tem de estar numa das categorias vigiadas (`categorias.toml`).
 
 **Alvo automático (preço médio)**: em cada leitura, o alvo de cada desejo é calculado com os preços dos últimos 30 dias de todas as lojas: tem de estar 20% abaixo do preço habitual (mediana; 50% na roupa, `desconto = 0.50`) **e** 5% abaixo do mais barato visto no mês. O `preco_maximo` só conta enquanto o produto ainda não apareceu em nenhuma leitura. Para um produto ficar sempre com o seu valor, acrescente `fixo = true`.
 
@@ -50,7 +50,7 @@ Capas, películas, cabos e recondicionados são ignorados automaticamente. O pro
 
 **Radio Popular**: iPhone e Apple Watch, iPad, Mac, consolas, PlayStation, Nintendo, Xbox, desktop gaming, monitores, ratos, headsets e cadeiras gaming.
 
-**Globaldata**: placas gráficas, processadores, SSD, memórias RAM, motherboards, fontes, caixas, refrigeração, streaming, portáteis, Apple, consolas, monitores, ratos, teclados, gamepads e headsets.
+**Globaldata**: placas gráficas, processadores, SSD, memórias RAM, motherboards, fontes, caixas, refrigeração, portáteis, Apple, consolas, monitores, ratos, teclados, gamepads e headsets.
 
 **Auchan**: gaming (consolas, jogos, acessórios, monitores), iPhone, iPad, portáteis gaming e MacBook, Apple Watch.
 
