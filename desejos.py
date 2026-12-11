@@ -91,7 +91,7 @@ def carregar(caminho: Path) -> list[Desejo]:
 def calcular_alvos(db, desejos: list[Desejo], cfg: dict) -> None:
     """Alvo automático de cada desejo, a partir dos preços dos últimos 30 dias de todos os
     produtos que lhe correspondem (todas as lojas): o menor entre a mediana menos o desconto
-    e o preço mais baixo do mês menos 10%. Precisa de leituras
+    e o preço mais baixo do mês menos 5%. Precisa de leituras
     em pelo menos `desejos_dias_minimos` dias diferentes; até lá vale o preco_maximo fixo."""
     from datetime import datetime, timedelta, timezone
     from statistics import median
@@ -116,14 +116,14 @@ def calcular_alvos(db, desejos: list[Desejo], cfg: dict) -> None:
             ):
                 precos.append(preco)
                 dias.add(quando[:10])
-        if len(dias) < cfg.get("desejos_dias_minimos", 3) or len(precos) < 3:
+        if len(dias) < cfg.get("desejos_dias_minimos", 1) or len(precos) < 3:
             continue
-        desconto = d.desconto if d.desconto is not None else cfg.get("desejos_desconto", 0.30)
+        desconto = d.desconto if d.desconto is not None else cfg.get("desejos_desconto", 0.20)
         d.mediana = median(precos)
         # Duas condições: bem abaixo da mediana E abaixo do mais barato visto no mês.
         # Sem a 2.ª, a versão barata de um grupo misto (iPad 128 GB vs 1 TB) disparava sempre.
         d.minimo_30d = min(precos)
-        d.alvo_auto = round(min(d.mediana * (1 - desconto), d.minimo_30d * (1 - cfg.get("desejos_abaixo_minimo", 0.10))), 2)
+        d.alvo_auto = round(min(d.mediana * (1 - desconto), d.minimo_30d * (1 - cfg.get("desejos_abaixo_minimo", 0.05))), 2)
 
 
 def verificar_desejos(p: Produto, desejos: list[Desejo]) -> list[Alerta]:

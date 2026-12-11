@@ -26,7 +26,7 @@ preco_maximo = 99
 
 Capas, películas, cabos e recondicionados são ignorados automaticamente. O produto tem de estar numa das categorias vigiadas (`categorias.toml`).
 
-**Alvo automático (preço médio)**: o `preco_maximo` é só o ponto de partida. Com 3 dias de leituras, o alvo de cada desejo passa a ser calculado com os preços dos últimos 30 dias de todas as lojas: tem de estar 30% abaixo da mediana (60% na roupa, `desconto = 0.60`) **e** 10% abaixo do mais barato visto no mês. Para um produto ficar sempre com o seu valor, acrescente `fixo = true`.
+**Alvo automático (preço médio)**: em cada leitura, o alvo de cada desejo é calculado com os preços dos últimos 30 dias de todas as lojas: tem de estar 20% abaixo do preço habitual (mediana; 50% na roupa, `desconto = 0.50`) **e** 5% abaixo do mais barato visto no mês. O `preco_maximo` só conta enquanto o produto ainda não apareceu em nenhuma leitura. Para um produto ficar sempre com o seu valor, acrescente `fixo = true`.
 
 ### Quando é que um preço é "errado"
 

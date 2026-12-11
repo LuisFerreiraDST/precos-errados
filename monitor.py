@@ -63,10 +63,10 @@ CONFIG_PADRAO = {
     "sinal_de_vida_diario": True,
     # Lista de desejos: alvo automático = mediana de 30 dias (todas as lojas) menos o desconto
     "desejos_automaticos": True,
-    "desejos_desconto": 0.30,         # por omissão; a roupa usa desconto = 0.60 no desejos.toml
+    "desejos_desconto": 0.20,         # bom desconto: 20% abaixo do habitual (roupa: 0.50 no desejos.toml)
     "desejos_dias_historico": 30,
-    "desejos_abaixo_minimo": 0.10,    # e pelo menos 10% abaixo do mais barato visto nos 30 dias
-    "desejos_dias_minimos": 3,        # dias com leituras antes de trocar o alvo fixo pelo automático     # uma mensagem por dia a dizer que o monitor está a correr
+    "desejos_abaixo_minimo": 0.05,    # e pelo menos 5% abaixo do mais barato visto nos 30 dias
+    "desejos_dias_minimos": 1,        # dias com leituras antes de trocar o alvo fixo pelo automático     # uma mensagem por dia a dizer que o monitor está a correr
     "hora_sinal_de_vida": 9,          # a partir desta hora (hora do computador)
     "horas_entre_avisos_avaria": 24,
     "janela_historico": 10,
