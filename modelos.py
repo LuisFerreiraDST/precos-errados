@@ -108,5 +108,10 @@ def chave_modelo(nome: str, oficiais_apple: dict[str, float] | None = None, chip
             if m.startswith(("iphone", "ipad")) and not cap:
                 return None
             celular = " cellular" if re.search(r"cellular|5g|lte", n) and m.startswith("ipad") else ""
-            return f"apple {m}{' ' + cap if cap else ''}{celular}"
+            # iPad: o chip distingue gerações com preços muito diferentes (Air M2 vs Air M4)
+            chip = ""
+            if m.startswith("ipad"):
+                c = re.search(r"\b(m\d|a\d{2})\b", n)
+                chip = f" {c.group(1)}" if c else ""
+            return f"apple {m}{chip}{' ' + cap if cap else ''}{celular}"
     return _consola(n) or _grafica(n) or _processador(n)
