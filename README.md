@@ -63,6 +63,12 @@ Em vez de `procurar` pode usar `padrao`, uma expressão regular sobre o nome (us
 - **Tommy Hilfiger oficial**: saldos de homem. Para senhora, acrescente `https://pt.tommy.com/womens-sale`.
 - **Amazon Espanha**: pesquisas das quatro marcas na secção de moda. É experimental (ver Limitações).
 
+### Género e tamanhos (`configurar.bat`)
+
+Faça duplo clique em `configurar.bat` (ou `python monitor.py configurar`): pergunta se quer roupa de **homem, mulher ou ambos**, a altura e o peso (sugere tamanhos) e os tamanhos de calçado, e grava tudo em `config.toml`. No GitHub, mude `genero` e `tamanhos` em `config.exemplo.toml`.
+
+Na roupa só contam descontos muito grandes: possível erro a partir de 80% abaixo do preço riscado, promoção forte a partir de 70%, e lista de desejos 70% abaixo do preço habitual.
+
 ### Tamanhos
 
 Em `config.toml`:

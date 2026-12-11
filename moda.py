@@ -45,6 +45,28 @@ def _json_ld(h: str):
 
 
 # ---------------------------------------------------------------------- Urban Project
+def genero_pelo_url(url: str) -> str | None:
+    """Urban Project: /pt/masculino/... ou /pt/feminino/...; Tommy: mens-... ou womens-..."""
+    u = url.lower()
+    if "/masculino/" in u or re.search(r"/mens[-/]|/men[-/]|/men$", u):
+        return "homem"
+    if "/feminino/" in u or re.search(r"/womens[-/]|/women[-/]|/women$", u):
+        return "mulher"
+    return None
+
+
+def genero_pelo_nome(nome: str) -> str | None:
+    """Amazon Espanha: 'para hombre' / 'para mujer' no título."""
+    n = nome.lower()
+    h = re.search(r"\b(hombre|homem|men|man)\b", n)
+    m = re.search(r"\b(mujer|mulher|women|woman|señora|senhora)\b", n)
+    if h and not m:
+        return "homem"
+    if m and not h:
+        return "mulher"
+    return None
+
+
 def variantes_urbanproject(url: str, h: str) -> list[Produto]:
     """Uma entrada por variante (cor/tamanho) a partir do JSON-LD ProductGroup."""
     produtos: list[Produto] = []
@@ -73,6 +95,7 @@ def variantes_urbanproject(url: str, h: str) -> list[Produto]:
                     ean=v.get("gtin") or v.get("gtin13"),
                     disponivel="InStock" in str(oferta.get("availability", "")),
                     tamanho=str(v.get("size") or "") or None,
+                    genero=genero_pelo_url(url),
                 )
             )
     return produtos
@@ -169,6 +192,7 @@ def listar_tommy(nav, url: str, max_paginas: int, pausa: float) -> Iterator[Prod
             minimo = _num_tommy(c["minimo30"])
             yield Produto(
                 loja="tommy",
+                genero=genero_pelo_url(url),
                 url=urljoin("https://pt.tommy.com", c["url"]),
                 nome=c["nome"] or "",
                 preco=preco,
@@ -242,6 +266,7 @@ def listar_amazon(nav, url: str, max_paginas: int, pausa: float) -> Iterator[Pro
                     pass
             yield Produto(
                 loja="amazon",
+                genero=genero_pelo_nome(c["nome"] or ""),
                 url=f"https://www.amazon.es/dp/{c['asin']}",
                 nome=c["nome"] or "",
                 preco=preco,

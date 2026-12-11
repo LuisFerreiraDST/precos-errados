@@ -37,9 +37,17 @@ dias_historico = 60                 # leituras mais antigas são apagadas
 janela_historico = 10           # quantas leituras recentes entram na mediana
 preco_minimo_produto = 30.0     # ignora produtos cujo preço normal é inferior a isto
 horas_entre_alertas_repetidos = 24
-# Tamanhos que lhe servem (moda). Vazio = todos.
-# Calças "30/32" contam pela cintura (30); sapatilhas "40 2/3" contam como 40.
-tamanhos = ["M", "L", "30", "32", "40", "41"]
+# ROUPA: género e tamanhos. No computador, o mais fácil é correr configurar.bat,
+# que pergunta tudo (incluindo altura e peso para sugerir tamanhos).
+# genero: "homem", "mulher" ou "ambos"
+genero = "ambos"
+# Tamanhos que lhe servem. Vazio = todos. Calças "31/32" contam pela cintura (31);
+# sapatilhas "40 2/3" contam como 40. Sugestão para 1,77 m e 75 kg: M e cintura 31-32.
+tamanhos = ["M", "31", "32", "40", "41"]
+
+# Roupa: só descontos muito grandes (saldos de 50-60% são normais)
+moda_desconto_referencia = 0.80        # possível erro: >= 80% abaixo do preço riscado
+moda_promo_desconto_referencia = 0.70  # promoção forte: >= 70%
 
 max_paginas = 10                # páginas de listagem por categoria (pode ser alterado em cada categoria)
 # chromium_executavel = ""      # só se o Playwright não encontrar o Chromium

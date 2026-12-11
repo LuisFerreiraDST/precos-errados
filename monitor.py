@@ -74,7 +74,15 @@ CONFIG_PADRAO = {
     "horas_entre_alertas_repetidos": 24,
     "max_paginas": 10,                # páginas de listagem por categoria (Worten: 48 produtos/página)
     "chromium_executavel": "",
-    "tamanhos": [],                   # ex.: ["M", "L", "30", "32", "40", "41"]; vazio = todos        # caminho para o Chromium, se o Playwright não o encontrar
+    "tamanhos": [],                   # ex.: ["M", "L", "30", "32", "40", "41"]; vazio = todos
+    "genero": "ambos",                # roupa: "homem", "mulher" ou "ambos"
+    # Roupa: só descontos muito grandes (os saldos de 50-60% são normais e dariam avisos a mais)
+    "moda_desconto_referencia": 0.80,          # possível erro: >= 80% abaixo do preço riscado
+    "moda_promo_desconto_referencia": 0.70,    # promoção forte: >= 70% abaixo do preço riscado
+    "moda_queda_historico": 0.65,
+    "moda_promo_queda_historico": 0.55,
+    "moda_diferenca_irmaos": 0.65,
+    "moda_promo_diferenca_irmaos": 0.55,        # caminho para o Chromium, se o Playwright não o encontrar
     "telegram_bot_token": "",
     "telegram_chat_id": "",
     "ntfy_topic": "",
@@ -312,6 +320,10 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
             n = 0
             filtro = re.compile(c["filtro"], re.I) if c.get("filtro") else None
             cfg_cat = {**cfg, "preco_minimo_produto": c.get("preco_minimo", cfg["preco_minimo_produto"])}
+            # Limites próprios da categoria (ex.: roupa só com descontos muito grandes)
+            cfg_cat.update({k: v for k, v in c.items() if k in CONFIG_PADRAO and k != "preco_minimo_produto"})
+            if c["nome"].lower().startswith("moda"):
+                cfg_cat.update({k[len("moda_"):]: v for k, v in cfg.items() if k.startswith("moda_")})
             todos: list[Produto] = []
             erro_cat = None
             try:
@@ -333,6 +345,8 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
                 if not p.disponivel:
                     continue
                 if p.tamanho is not None and not tamanho_serve(p.tamanho, cfg["tamanhos"]):
+                    continue
+                if not genero_serve(p.genero, cfg.get("genero", "ambos")):
                     continue
                 irmaos = [o.preco for o in grupos[chave_grupo(p)] if o is not p and o.url != p.url]
                 modelo = modelo_apple(p.nome, oficiais, cfg["apple_chip_minimo_mac"])
@@ -386,6 +400,54 @@ def chave_grupo(p: Produto) -> str:
     nome = _RE_CORES.sub(" ", p.nome.lower())
     nome = re.sub(r"[^\w.]+", " ", nome)
     return p.loja + "|" + " ".join(nome.split())
+
+
+def sugerir_tamanhos(altura_cm: float, peso_kg: float) -> tuple[str, list[str]]:
+    """Sugestão aproximada (tabelas europeias habituais de homem/unissexo):
+    tamanho de cima pelo peso, ajustado à altura; cintura das calças em polegadas."""
+    cima = "S" if peso_kg <= 62 else "M" if peso_kg <= 78 else "L" if peso_kg <= 90 else "XL" if peso_kg <= 102 else "XXL"
+    if altura_cm >= 186 and cima in ("S", "M"):
+        cima = {"S": "M", "M": "L"}[cima]
+    cintura = 28 if peso_kg <= 60 else 29 if peso_kg <= 66 else 30 if peso_kg <= 72 else 31 if peso_kg <= 78 else 32 if peso_kg <= 84 else 33 if peso_kg <= 90 else 34 if peso_kg <= 96 else 36
+    return cima, [str(cintura), str(cintura + 1)]
+
+
+def configurar(caminho: Path) -> None:
+    """Perguntas iniciais: género, altura/peso (sugere tamanhos), tamanhos. Grava em config.toml."""
+    print("=== Configuração da roupa ===\n")
+    op = input("Avisos de roupa de: 1) Homem  2) Mulher  3) Ambos  [3]: ").strip() or "3"
+    genero = {"1": "homem", "2": "mulher"}.get(op, "ambos")
+    cima, cintura = "M", ["31", "32"]
+    try:
+        altura = float(input("Altura em metros (ex.: 1.77) [Enter para saltar]: ").replace(",", ".") or 0)
+        peso = float(input("Peso em kg (ex.: 75) [Enter para saltar]: ").replace(",", ".") or 0)
+        if altura and peso:
+            cima, cintura = sugerir_tamanhos(altura * 100 if altura < 3 else altura, peso)
+            print(f"\nSugestão: parte de cima {cima}; calças cintura {cintura[0]} ou {cintura[1]}.")
+    except ValueError:
+        print("Valor inválido; vou usar M e cintura 31/32.")
+    t_cima = input(f"Tamanhos parte de cima, separados por espaço [{cima}]: ").split() or [cima]
+    t_calcas = input(f"Cintura das calças [{' '.join(cintura)}]: ").split() or cintura
+    t_pes = input("Sapatilhas/ténis (ex.: 40 41) [Enter para não filtrar]: ").split()
+    tamanhos = [t.upper() for t in t_cima] + t_calcas + t_pes
+
+    texto = caminho.read_text(encoding="utf-8") if caminho.exists() else ""
+    for chave, valor in (("genero", f'"{genero}"'), ("tamanhos", "[" + ", ".join(f'"{t}"' for t in tamanhos) + "]")):
+        linha = f"{chave} = {valor}"
+        if re.search(rf"^\s*{chave}\s*=", texto, re.M):
+            texto = re.sub(rf"^\s*{chave}\s*=.*$", linha, texto, count=1, flags=re.M)
+        else:
+            texto = linha + "\n" + texto
+    caminho.write_text(texto, encoding="utf-8")
+    print(f"\nGravado em {caminho.name}: genero = {genero}; tamanhos = {tamanhos}")
+    if not t_pes:
+        print("(Sapatilhas sem filtro de tamanho: avisa de todos os números.)")
+
+
+def genero_serve(genero: str | None, escolhido: str) -> bool:
+    """Peças sem género conhecido (unissexo, eletrónica) passam sempre."""
+    escolhido = (escolhido or "ambos").strip().lower()
+    return escolhido not in ("homem", "mulher") or genero is None or genero == escolhido
 
 
 def tamanho_serve(tamanho: str, aceites: list[str]) -> bool:
@@ -500,9 +562,12 @@ def main() -> None:
     v = sub.add_parser("verificar"); v.add_argument("--limite", type=int)
     vr = sub.add_parser("varrer"); vr.add_argument("so", nargs="*", help="só categorias cujo nome contenha isto")
     vr.add_argument("--categorias", default=str(PASTA / "categorias.toml"))
-    sub.add_parser("listar"); sub.add_parser("testar-aviso")
+    sub.add_parser("listar"); sub.add_parser("testar-aviso"); sub.add_parser("configurar")
     args = ap.parse_args()
 
+    if args.cmd == "configurar":
+        configurar(Path(args.config))
+        return
     cfg = carregar_config(Path(args.config))
     db = abrir_bd(cfg)
     sessao = requests.Session()

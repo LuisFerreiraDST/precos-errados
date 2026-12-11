@@ -41,6 +41,7 @@ class Desejo:
     incluir_acessorios: bool = False
     desconto: float | None = None    # alvo automático = mediana de 30 dias x (1 - desconto)
     fixo: bool = False               # true = usar sempre preco_maximo, nunca o automático
+    abaixo_minimo: float | None = None  # quanto abaixo do mais barato do mês (None = valor do config)
     padrao: re.Pattern | None = None  # alternativa a "procurar": expressão regular sobre o nome
     alvo_auto: float | None = None   # calculado em cada leitura a partir do histórico
     mediana: float | None = None
@@ -86,6 +87,7 @@ def carregar(caminho: Path) -> list[Desejo]:
                     incluir_acessorios=bool(d.get("incluir_acessorios", False)),
                     desconto=float(d["desconto"]) if "desconto" in d else None,
                     fixo=bool(d.get("fixo", False)),
+                    abaixo_minimo=float(d["abaixo_minimo"]) if "abaixo_minimo" in d else None,
                     padrao=re.compile(d["padrao"], re.I) if d.get("padrao") else None,
                 )
             )
@@ -131,7 +133,8 @@ def calcular_alvos(db, desejos: list[Desejo], cfg: dict) -> None:
         # Duas condições: bem abaixo da mediana E abaixo do mais barato visto no mês.
         # Sem a 2.ª, a versão barata de um grupo misto (iPad 128 GB vs 1 TB) disparava sempre.
         d.minimo_30d = min(precos)
-        d.alvo_auto = round(min(d.mediana * (1 - desconto), d.minimo_30d * (1 - cfg.get("desejos_abaixo_minimo", 0.05))), 2)
+        abaixo = d.abaixo_minimo if d.abaixo_minimo is not None else cfg.get("desejos_abaixo_minimo", 0.05)
+        d.alvo_auto = round(min(d.mediana * (1 - desconto), d.minimo_30d * (1 - abaixo)), 2)
 
 
 def verificar_desejos(p: Produto, desejos: list[Desejo]) -> list[Alerta]:

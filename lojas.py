@@ -18,6 +18,7 @@ class Produto:
     ean: str | None = None
     disponivel: bool = True
     tamanho: str | None = None  # só lojas que mostram variantes (ex.: Urban Project)
+    genero: str | None = None   # "homem", "mulher" ou None (unissexo / não se sabe)
     nota: str | None = None     # informação extra para o aviso
 
 
