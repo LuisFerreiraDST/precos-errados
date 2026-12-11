@@ -20,7 +20,7 @@ from apple import modelo_apple
 _EXCLUIR = re.compile(
     r"\b(capa|case|pelicula|vidro|protetor|cabo|carregador|adaptador|suporte|base|stand|comando|controller|"
     r"dualsense|joy[- ]?con|headset|auscultador\w*|volante|jogo|game|cartao|gift|bolsa|mala|mochila|skin|"
-    r"autocolante|recondicionad\w*|usad[oa]|outlet|grade [abc]|caixa aberta|reacondicionad\w*|compativel|"
+    r"autocolante|recondic\w*|usad[oa]|outlet|grade [abc]|caixa aberta|reacondicionad\w*|compativel|"
     r"para|p/|refrigerador|ventoinha|cooler|dissipador|kit|pack|bundle|\+)\b|\+",
     re.I,
 )

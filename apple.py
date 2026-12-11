@@ -19,7 +19,7 @@ _VARIANTES = {"pro", "max", "plus", "mini", "ultra", "air", "se", "neo", "studio
 # Acessórios e usados não contam: uma capa "para iPhone 17" custa 20 € e não é um erro
 _EXCLUIR = re.compile(
     r"\b(capa|capas|case|película|pelicula|vidro temperado|protetor|protector|cabo|carregador|adaptador|bracelete|"
-    r"correia|suporte|bateria|stylus|caneta|teclado para|mochila|bolsa|sleeve|dock|hub|recondicionad\w*|"
+    r"correia|suporte|bateria|stylus|caneta|teclado para|mochila|bolsa|sleeve|dock|hub|recondic\w*|"
     r"reacondicionad\w*|usado|usada|outlet|grade [abc]|compatível|compativel|para iphone|para ipad|p/|"
     r"monitor|docking|dock|hub|base|disco|ssd|rato|auscultador\w*|coluna|película|filtro|benq|samsung|lg|dell|"
     r"satechi|belkin|anker|logitech|ugreen|baseus|spigen|otterbox)\b",

@@ -20,7 +20,7 @@ from lojas import Produto
 # Acessórios: "Capa iPhone 18 Pro" não é um iPhone 18 Pro (desligue com incluir_acessorios = true)
 _ACESSORIOS = re.compile(
     r"\b(capa|capas|case|pel[ií]cula|vidro temperado|protetor|cabo|carregador|adaptador|suporte|bolsa|"
-    r"bracelete|correia|skin|autocolante|tapete|mousepad|grip|recondicionad\w*|usad[oa]|compat[ií]vel)\b",
+    r"bracelete|correia|skin|autocolante|tapete|mousepad|grip|recondic\w*|usad[oa]|compat[ií]vel)\b",
     re.I,
 )
 
