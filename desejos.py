@@ -33,7 +33,7 @@ def _norm(t: str) -> str:
 @dataclass
 class Desejo:
     nome: str
-    palavras: list[str]
+    alternativas: list[list[str]]  # basta uma: cada uma é uma lista de palavras que têm de aparecer todas
     preco_maximo: float
     excluir: re.Pattern | None = None
     preco_minimo: float = 0.0  # abaixo disto ignora (ex.: capas e acessórios baratos)
@@ -46,7 +46,7 @@ class Desejo:
         if not (self.preco_minimo <= p.preco <= self.preco_maximo):
             return False
         n = f" {_norm(p.nome)} "
-        if not all(f" {w} " in n or (len(w) > 3 and w in n) for w in self.palavras):
+        if not any(all(f" {w} " in n or (len(w) > 3 and w in n) for w in palavras) for palavras in self.alternativas):
             return False
         if not self.incluir_acessorios and _ACESSORIOS.search(p.nome):
             return False
@@ -61,8 +61,8 @@ def carregar(caminho: Path) -> list[Desejo]:
         try:
             desejos.append(
                 Desejo(
-                    nome=d.get("nome") or d["procurar"],
-                    palavras=_norm(d["procurar"]).split(),
+                    nome=d.get("nome") or str(d["procurar"]),
+                    alternativas=[_norm(x).split() for x in ([d["procurar"]] if isinstance(d["procurar"], str) else d["procurar"])],
                     preco_maximo=float(d["preco_maximo"]),
                     excluir=re.compile(d["excluir"], re.I) if d.get("excluir") else None,
                     preco_minimo=float(d.get("preco_minimo", 0)),
