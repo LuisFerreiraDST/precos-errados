@@ -1,0 +1,347 @@
+# Categorias da análise de tecnologia (python monitor.py relatorio --ler).
+# Todas as de tecnologia do categorias.toml + TVs, smartphones, portáteis, tablets, áudio e smartwatches.
+
+[[categoria]]
+nome = "Worten - Apple (iPhone, iPad, Mac, Watch, AirPods)"
+url = "https://www.worten.pt/campanha/apple/produtos"
+max_paginas = 15
+
+[[categoria]]
+nome = "Worten - PlayStation"
+url = "https://www.worten.pt/gaming/playstation?seller_id=worten-1"
+
+[[categoria]]
+nome = "Worten - Nintendo Switch"
+url = "https://www.worten.pt/gaming/nintendo-switch?seller_id=worten-1"
+
+[[categoria]]
+nome = "Worten - Xbox"
+url = "https://www.worten.pt/gaming/xbox?seller_id=worten-1"
+
+[[categoria]]
+nome = "Worten - Desktops gaming"
+url = "https://www.worten.pt/gaming/gaming-pc/desktops-gaming"
+
+[[categoria]]
+nome = "Worten - Portáteis gaming"
+url = "https://www.worten.pt/gaming/gaming-pc/portateis-gaming?seller_id=worten-1"
+
+[[categoria]]
+nome = "Worten - Monitores gaming"
+url = "https://www.worten.pt/gaming/gaming-pc/monitores-gaming?seller_id=worten-1"
+
+[[categoria]]
+nome = "Worten - Acessórios gaming PC"
+url = "https://www.worten.pt/gaming/acessorios-gaming-pc?seller_id=worten-1"
+
+[[categoria]]
+nome = "Worten - Teclados gaming"
+url = "https://www.worten.pt/gaming/acessorios-gaming-pc/teclados-gaming?seller_id=worten-1"
+max_paginas = 6
+
+[[categoria]]
+nome = "Worten - Ratos gaming"
+url = "https://www.worten.pt/gaming/acessorios-gaming-pc/ratos-gaming?seller_id=worten-1"
+max_paginas = 6
+
+[[categoria]]
+nome = "Worten - Headsets gaming"
+url = "https://www.worten.pt/gaming/acessorios-gaming-pc/auscultadores-gaming?seller_id=worten-1"
+max_paginas = 6
+
+[[categoria]]
+nome = "Radio Popular - iPhone e Apple Watch"
+url = "https://www.radiopopular.pt/categoria/comunicacoes?filters[manufacturer_name][]=APPLE"
+filtro = "^APPLE"
+max_paginas = 70
+
+[[categoria]]
+nome = "Radio Popular - iPad"
+url = "https://www.radiopopular.pt/categoria/tablets-e-acessorios"
+filtro = "^APPLE"
+max_paginas = 60
+
+[[categoria]]
+nome = "Radio Popular - Mac"
+url = "https://www.radiopopular.pt/categoria/computadores-portateis?filters[manufacturer_name][]=APPLE"
+filtro = "MACBOOK|APPLE"
+max_paginas = 15
+
+[[categoria]]
+nome = "Radio Popular - Consolas"
+url = "https://www.radiopopular.pt/categoria/consolas-1"
+
+[[categoria]]
+nome = "Radio Popular - PlayStation"
+url = "https://www.radiopopular.pt/categoria/playstation"
+max_paginas = 40
+
+[[categoria]]
+nome = "Radio Popular - Nintendo"
+url = "https://www.radiopopular.pt/categoria/nintendo-1"
+max_paginas = 40
+
+[[categoria]]
+nome = "Radio Popular - Xbox"
+url = "https://www.radiopopular.pt/categoria/xbox-1"
+max_paginas = 20
+
+[[categoria]]
+nome = "Radio Popular - Desktop gaming"
+url = "https://www.radiopopular.pt/categoria/desktop-gaming-1"
+
+[[categoria]]
+nome = "Radio Popular - Monitores gaming"
+url = "https://www.radiopopular.pt/categoria/monitores-gaming"
+
+[[categoria]]
+nome = "Radio Popular - Teclados gaming"
+url = "https://www.radiopopular.pt/categoria/teclados-gaming-1"
+max_paginas = 15
+
+[[categoria]]
+nome = "Radio Popular - Comandos"
+url = "https://www.radiopopular.pt/categoria/comandos-1"
+max_paginas = 10
+
+[[categoria]]
+nome = "Radio Popular - Ratos gaming"
+url = "https://www.radiopopular.pt/categoria/ratos-gaming-1"
+
+[[categoria]]
+nome = "Radio Popular - Headsets gaming"
+url = "https://www.radiopopular.pt/categoria/headset-gaming-1"
+
+[[categoria]]
+nome = "Radio Popular - Cadeiras gaming"
+url = "https://www.radiopopular.pt/categoria/cadeiras-gaming-1"
+
+[[categoria]]
+nome = "Globaldata - Placas gráficas"
+url = "https://www.globaldata.pt/componentes/placas-graficas"
+max_paginas = 15
+
+[[categoria]]
+nome = "Globaldata - Processadores"
+url = "https://www.globaldata.pt/componentes/processadores"
+max_paginas = 10
+
+[[categoria]]
+nome = "Globaldata - SSD internos"
+url = "https://www.globaldata.pt/componentes/armazenamento/discos-internos-ssd"
+max_paginas = 15
+
+[[categoria]]
+nome = "Globaldata - Memórias RAM"
+url = "https://www.globaldata.pt/componentes/memorias-ram"
+max_paginas = 10
+
+[[categoria]]
+nome = "Globaldata - Portáteis"
+url = "https://www.globaldata.pt/computadores/computadores-portateis"
+max_paginas = 15
+
+[[categoria]]
+nome = "Globaldata - Apple"
+url = "https://www.globaldata.pt/computadores/apple-zone"
+max_paginas = 10
+
+[[categoria]]
+nome = "Globaldata - Consolas"
+url = "https://www.globaldata.pt/imagem-e-som/consolas"
+max_paginas = 5
+
+[[categoria]]
+nome = "Globaldata - Monitores"
+url = "https://www.globaldata.pt/imagem-e-som/monitores"
+max_paginas = 15
+
+[[categoria]]
+nome = "Globaldata - Ratos e tapetes"
+url = "https://www.globaldata.pt/perifericos/ratos-e-tapetes"
+max_paginas = 10
+
+[[categoria]]
+nome = "Globaldata - Teclados"
+url = "https://www.globaldata.pt/perifericos/teclados"
+max_paginas = 10
+
+[[categoria]]
+nome = "Globaldata - Gamepads"
+url = "https://www.globaldata.pt/perifericos/gamepads"
+max_paginas = 5
+
+[[categoria]]
+nome = "Globaldata - Áudio PC (headsets)"
+url = "https://www.globaldata.pt/perifericos/pc-audio"
+max_paginas = 10
+
+[[categoria]]
+nome = "Globaldata - Motherboards"
+url = "https://www.globaldata.pt/componentes/motherboards"
+max_paginas = 15
+
+[[categoria]]
+nome = "Globaldata - Fontes de alimentação"
+url = "https://www.globaldata.pt/componentes/fontes-de-alimentacao"
+max_paginas = 10
+
+[[categoria]]
+nome = "Globaldata - Caixas"
+url = "https://www.globaldata.pt/componentes/caixas"
+max_paginas = 10
+
+[[categoria]]
+nome = "Globaldata - Refrigeração (coolers e AIO)"
+url = "https://www.globaldata.pt/componentes/cooling"
+max_paginas = 10
+
+[[categoria]]
+nome = "Castro - Consolas"
+url = "https://www.castroelectronica.pt/pt/loja-virtual/consolas-1"
+max_paginas = 5
+
+[[categoria]]
+nome = "Castro - Mesas gaming"
+url = "https://www.castroelectronica.pt/pt/loja-virtual/mesas-gaming"
+max_paginas = 5
+
+[[categoria]]
+nome = "Auchan - Gaming (consolas, jogos, acessórios, monitores)"
+url = "https://www.auchan.pt/pt/tecnologia/gaming/"
+max_paginas = 20
+
+[[categoria]]
+nome = "Auchan - iPhone"
+url = "https://www.auchan.pt/pt/tecnologia/smartphones-e-smartwatches/telemoveis-e-smartphones/smartphones/"
+filtro = "IPHONE"
+max_paginas = 15
+
+[[categoria]]
+nome = "Auchan - iPad"
+url = "https://www.auchan.pt/pt/tecnologia/informatica/tablets/"
+filtro = "IPAD|APPLE"
+max_paginas = 10
+
+[[categoria]]
+nome = "Auchan - Portáteis gaming e MacBook"
+url = "https://www.auchan.pt/pt/tecnologia/informatica/computadores-portateis/"
+filtro = "GAMING|MACBOOK|APPLE"
+max_paginas = 10
+
+[[categoria]]
+nome = "Auchan - Apple Watch"
+url = "https://www.auchan.pt/pt/tecnologia/smartphones-e-smartwatches/smartwatches-e-smartbands/smartwatch/"
+filtro = "APPLE"
+max_paginas = 10
+
+[[categoria]]
+nome = "Tech - Worten - TVs"
+url = "https://www.worten.pt/tv-video-e-som/tvs?seller_id=worten-1"
+max_paginas = 8
+
+[[categoria]]
+nome = "Tech - Worten - Smartphones"
+url = "https://www.worten.pt/telemoveis-e-pacotes-tv/telemoveis-e-smartphones?seller_id=worten-1"
+max_paginas = 8
+
+[[categoria]]
+nome = "Tech - Worten - Portáteis"
+url = "https://www.worten.pt/informatica-e-acessorios/computadores/computadores-portateis?seller_id=worten-1"
+max_paginas = 8
+
+[[categoria]]
+nome = "Tech - Worten - Tablets"
+url = "https://www.worten.pt/informatica-e-acessorios/tablets?seller_id=worten-1"
+max_paginas = 4
+
+[[categoria]]
+nome = "Tech - Worten - Som portátil"
+url = "https://www.worten.pt/tv-video-e-som/som-portatil?seller_id=worten-1"
+max_paginas = 4
+
+[[categoria]]
+nome = "Tech - Worten - Home audio"
+url = "https://www.worten.pt/tv-video-e-som/home-audio?seller_id=worten-1"
+max_paginas = 4
+
+[[categoria]]
+nome = "Tech - Radio Popular - TVs 4K"
+url = "https://www.radiopopular.pt/categoria/tv-4k-uhd"
+max_paginas = 30
+
+[[categoria]]
+nome = "Tech - Radio Popular - Smartphones"
+url = "https://www.radiopopular.pt/categoria/smartphones"
+max_paginas = 30
+
+[[categoria]]
+nome = "Tech - Radio Popular - Portáteis"
+url = "https://www.radiopopular.pt/categoria/computadores-portateis"
+max_paginas = 30
+
+[[categoria]]
+nome = "Tech - Radio Popular - Auscultadores"
+url = "https://www.radiopopular.pt/categoria/auscultadores-e-auriculares-2"
+max_paginas = 25
+
+[[categoria]]
+nome = "Tech - Radio Popular - Colunas bluetooth"
+url = "https://www.radiopopular.pt/categoria/colunas-bluetooth-1"
+max_paginas = 15
+
+[[categoria]]
+nome = "Tech - Radio Popular - Smartwatches"
+url = "https://www.radiopopular.pt/categoria/smartwatches"
+max_paginas = 15
+
+[[categoria]]
+nome = "Tech - Globaldata - Televisores"
+url = "https://www.globaldata.pt/imagem-e-som/televisores"
+max_paginas = 8
+
+[[categoria]]
+nome = "Tech - Globaldata - Smartphones"
+url = "https://www.globaldata.pt/mobile/smartphones"
+max_paginas = 8
+
+[[categoria]]
+nome = "Tech - Globaldata - Tablets"
+url = "https://www.globaldata.pt/mobile/tablets"
+max_paginas = 5
+
+[[categoria]]
+nome = "Tech - Globaldata - Wearables"
+url = "https://www.globaldata.pt/mobile/wearables"
+max_paginas = 5
+
+[[categoria]]
+nome = "Tech - Globaldata - Home audio"
+url = "https://www.globaldata.pt/imagem-e-som/home-audio"
+max_paginas = 5
+
+[[categoria]]
+nome = "Tech - Auchan - TVs"
+url = "https://www.auchan.pt/pt/tecnologia/tvs-e-som/tvs/"
+max_paginas = 10
+
+[[categoria]]
+nome = "Tech - Auchan - Smartphones (todos)"
+url = "https://www.auchan.pt/pt/tecnologia/smartphones-e-smartwatches/telemoveis-e-smartphones/"
+max_paginas = 10
+
+[[categoria]]
+nome = "Tech - Auchan - Portáteis (todos)"
+url = "https://www.auchan.pt/pt/tecnologia/informatica/computadores-portateis/"
+max_paginas = 10
+
+[[categoria]]
+nome = "Tech - Auchan - Som"
+url = "https://www.auchan.pt/pt/tecnologia/tvs-e-som/som/"
+max_paginas = 8
+
+[[categoria]]
+nome = "Tech - Auchan - Smartwatches"
+url = "https://www.auchan.pt/pt/tecnologia/smartphones-e-smartwatches/smartwatches-e-smartbands/"
+max_paginas = 6
+

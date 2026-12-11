@@ -136,6 +136,18 @@ python monitor.py adicionar https://www.worten.pt/produtos/...
 python monitor.py verificar
 ```
 
+## Relatório de preços de tecnologia (`relatorio.bat`)
+
+Faça duplo clique em `relatorio.bat`:
+- **1)** faz uma leitura nova de todas as lojas e categorias de tecnologia (`categorias_analise.toml`: gaming, componentes, Apple, TVs, smartphones, portáteis, tablets, áudio, smartwatches; cerca de 1h15) e abre o relatório no browser;
+- **2)** abre o relatório com a última leitura.
+
+O relatório mostra os descontos fora do normal (mesmo modelo noutras lojas, preço riscado, outras versões, preço oficial Apple) e onde o mesmo produto está mais barato. Usa uma base de dados própria (`analise.db`) e não envia avisos.
+
+## Medianas guardadas
+
+Em cada leitura fica guardada, por dia, a mediana, o mínimo e o máximo de cada modelo (todas as lojas) e de cada desejo, durante um ano (tabela `estatisticas` na base de dados). Quando um modelo está hoje só numa loja, a regra "mesmo modelo noutras lojas" compara com a mediana guardada dos últimos 30 dias.
+
 ## Agendar
 
 **No seu computador ou num Raspberry Pi (cron):** eletrónica de hora a hora (cerca de 15 min) e moda de 3 em 3 horas (cerca de 45 min).

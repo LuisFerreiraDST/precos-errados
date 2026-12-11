@@ -42,6 +42,21 @@ url = "https://www.worten.pt/gaming/gaming-pc/monitores-gaming?seller_id=worten-
 nome = "Worten - Acessórios gaming PC"
 url = "https://www.worten.pt/gaming/acessorios-gaming-pc?seller_id=worten-1"
 
+[[categoria]]
+nome = "Worten - Teclados gaming"
+url = "https://www.worten.pt/gaming/acessorios-gaming-pc/teclados-gaming?seller_id=worten-1"
+max_paginas = 6
+
+[[categoria]]
+nome = "Worten - Ratos gaming"
+url = "https://www.worten.pt/gaming/acessorios-gaming-pc/ratos-gaming?seller_id=worten-1"
+max_paginas = 6
+
+[[categoria]]
+nome = "Worten - Headsets gaming"
+url = "https://www.worten.pt/gaming/acessorios-gaming-pc/auscultadores-gaming?seller_id=worten-1"
+max_paginas = 6
+
 # ---------------------------------------------------------- Radio Popular: Apple
 [[categoria]]
 nome = "Radio Popular - iPhone e Apple Watch"
@@ -88,6 +103,16 @@ url = "https://www.radiopopular.pt/categoria/desktop-gaming-1"
 [[categoria]]
 nome = "Radio Popular - Monitores gaming"
 url = "https://www.radiopopular.pt/categoria/monitores-gaming"
+
+[[categoria]]
+nome = "Radio Popular - Teclados gaming"
+url = "https://www.radiopopular.pt/categoria/teclados-gaming-1"
+max_paginas = 15
+
+[[categoria]]
+nome = "Radio Popular - Comandos"
+url = "https://www.radiopopular.pt/categoria/comandos-1"
+max_paginas = 10
 
 [[categoria]]
 nome = "Radio Popular - Ratos gaming"

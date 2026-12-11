@@ -13,6 +13,7 @@ Comandos:
 from __future__ import annotations
 
 import argparse
+import os
 import random
 import re
 import sqlite3
@@ -56,6 +57,7 @@ CONFIG_PADRAO = {
     "diferenca_modelo": 0.45,         # possível erro se >= 45% abaixo da mediana das outras lojas
     "promo_diferenca_modelo": 0.25,   # promoção forte se >= 25% abaixo
     "min_lojas_modelo": 2,            # nº mínimo de outras lojas com o mesmo modelo
+    "min_dias_mediana_modelo": 3,     # ou dias de mediana guardada (tabela estatisticas) para comparar
     "horas_validade_modelo": 48,      # só conta preços lidos nas últimas 48 h
     # Aviso de avaria: categoria que passou a dar 0 produtos (a loja mudou o site ou bloqueou)
     "dias_historico": 60,             # leituras mais antigas são apagadas
@@ -117,6 +119,9 @@ def abrir_bd(cfg: dict) -> sqlite3.Connection:
         CREATE TABLE IF NOT EXISTS saude (categoria TEXT, quando TEXT, produtos INTEGER, erro TEXT);
         CREATE TABLE IF NOT EXISTS avisos_saude (categoria TEXT, quando TEXT);
         CREATE TABLE IF NOT EXISTS sinais_de_vida (dia TEXT PRIMARY KEY);
+        CREATE TABLE IF NOT EXISTS estatisticas (
+            dia TEXT, tipo TEXT, chave TEXT, mediana REAL, minimo REAL, maximo REAL, n INTEGER, lojas INTEGER,
+            PRIMARY KEY (dia, tipo, chave));
         """
     )
     colunas = {r[1] for r in db.execute("PRAGMA table_info(produtos)")}
@@ -255,6 +260,16 @@ def registar(
             (modelo, p.loja, desde),
         ).fetchall()
         mesmo_modelo = [(l, v) for l, v in linhas if v]
+        if len(mesmo_modelo) < cfg["min_lojas_modelo"]:
+            # Poucas lojas hoje: usa a mediana guardada dos últimos 30 dias para este modelo,
+            # desde que tenha sido calculada com vários produtos/lojas
+            dia30 = (datetime.now(timezone.utc) - timedelta(days=30)).date().isoformat()
+            r = db.execute(
+                """SELECT AVG(mediana), COUNT(*) FROM estatisticas
+                   WHERE tipo='modelo' AND chave=? AND dia>=? AND lojas>=2""", (modelo, dia30)
+            ).fetchone()
+            if r and r[0] and r[1] >= cfg.get("min_dias_mediana_modelo", 3):
+                mesmo_modelo = [(f"mediana de {r[1]} dias", r[0])] * cfg["min_lojas_modelo"]
     historico = [x[0] for x in db.execute("SELECT preco FROM precos WHERE url=? ORDER BY quando", (url,))]
     outros = []
     if p.ean:
@@ -368,6 +383,7 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
                 verificar_avaria(db, c["nome"], erro_cat, cfg)
     finally:
         nav.fechar()
+    guardar_estatisticas(db, desejos)
     limpar(db, cfg)
     n_erros = sum(a.nivel == "erro" for a in alertas)
     n_alvos = sum(a.nivel == "alvo" for a in alertas)
@@ -492,11 +508,39 @@ def sinal_de_vida(db: sqlite3.Connection, cfg: dict) -> None:
     db.commit()
 
 
+def guardar_estatisticas(db: sqlite3.Connection, desejos: list | None = None) -> None:
+    """Guarda, por dia, a mediana/mínimo/máximo de cada modelo (todas as lojas) e de cada desejo.
+    Fica um ano de histórico (tabela 'estatisticas'), usado na deteção e no relatório."""
+    from statistics import median
+
+    dia = datetime.now(timezone.utc).date().isoformat()
+    desde = (datetime.now(timezone.utc) - timedelta(hours=48)).isoformat()
+    linhas = db.execute(
+        """SELECT pr.modelo, pr.loja, pc.preco FROM produtos pr JOIN precos pc ON pc.url = pr.url
+           WHERE pr.modelo IS NOT NULL AND pr.ativo=1 AND pc.quando >= ?
+             AND pc.quando = (SELECT MAX(quando) FROM precos WHERE url = pr.url)""", (desde,)
+    ).fetchall()
+    grupos: dict[str, list] = {}
+    for modelo, loja, preco in linhas:
+        grupos.setdefault(modelo, []).append((loja, preco))
+    for modelo, v in grupos.items():
+        ps = [p for _, p in v]
+        db.execute("INSERT OR REPLACE INTO estatisticas VALUES (?,?,?,?,?,?,?,?)",
+                   (dia, "modelo", modelo, median(ps), min(ps), max(ps), len(ps), len({l for l, _ in v})))
+    for d in desejos or []:
+        if d.mediana:
+            db.execute("INSERT OR REPLACE INTO estatisticas VALUES (?,?,?,?,?,?,?,?)",
+                       (dia, "desejo", d.nome, d.mediana, d.minimo_30d, None, None, None))
+    db.commit()
+
+
 def limpar(db: sqlite3.Connection, cfg: dict) -> None:
-    """Apaga leituras antigas para a base de dados não crescer sem fim."""
+    """Apaga leituras antigas para a base de dados não crescer sem fim (as estatísticas diárias ficam 1 ano)."""
     desde = (datetime.now(timezone.utc) - timedelta(days=cfg["dias_historico"])).isoformat()
     for tabela in ("precos", "alertas", "saude"):
         db.execute(f"DELETE FROM {tabela} WHERE quando < ?", (desde,))
+    ano = (datetime.now(timezone.utc) - timedelta(days=365)).date().isoformat()
+    db.execute("DELETE FROM estatisticas WHERE dia < ?", (ano,))
     db.commit()
 
 
@@ -563,6 +607,8 @@ def main() -> None:
     vr = sub.add_parser("varrer"); vr.add_argument("so", nargs="*", help="só categorias cujo nome contenha isto")
     vr.add_argument("--categorias", default=str(PASTA / "categorias.toml"))
     sub.add_parser("listar"); sub.add_parser("testar-aviso"); sub.add_parser("configurar")
+    rel = sub.add_parser("relatorio"); rel.add_argument("--nao-abrir", action="store_true")
+    rel.add_argument("--ler", action="store_true", help="faz antes uma leitura completa de tecnologia (todas as lojas)")
     args = ap.parse_args()
 
     if args.cmd == "configurar":
@@ -588,6 +634,20 @@ def main() -> None:
         verificar(db, cfg, sessao, args.limite)
     elif args.cmd == "varrer":
         varrer(db, cfg, Path(args.categorias), args.so)
+    elif args.cmd == "relatorio":
+        from relatorio import gerar
+
+        # A análise tem a sua própria base de dados (analise.db), com todas as lojas de tecnologia,
+        # e não envia avisos: é só para o relatório.
+        cfg_a = {**cfg, "base_dados": "analise.db", "telegram_bot_token": "", "ntfy_topic": "",
+                 "avisar_promocoes": False, "avisar_avarias": False, "sinal_de_vida_diario": False}
+        os.environ.pop("TELEGRAM_BOT_TOKEN", None)
+        os.environ.pop("NTFY_TOPIC", None)
+        db_a = abrir_bd(cfg_a)
+        if args.ler:
+            print("Leitura completa de tecnologia (demora cerca de 1h15)...")
+            varrer(db_a, cfg_a, PASTA / "categorias_analise.toml", None)
+        gerar(db_a, PASTA / "relatorio.html", abrir=not args.nao_abrir)
     elif args.cmd == "listar":
         listar(db)
     elif args.cmd == "testar-aviso":

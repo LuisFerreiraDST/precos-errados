@@ -1,0 +1,145 @@
+<title>Preços de tecnologia</title>
+<meta name="claude:search" content="Relatório de análise de preços de tecnologia em cinco lojas portuguesas, à procura de erros de preço. Mostra o número de preços analisados, os descontos fora do normal ordenados do maior para o menor, e onde o mesmo produto está mais barato entre lojas. Página clara com um campo verde-menta, gráfico de barras horizontais e tabelas com ligações para as lojas.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: análise para decidir compras
+   IDEA folha de preços de um comparador, só o que está fora do normal
+   PICTURE barras horizontais dos maiores descontos, cada uma com preço atual e normal
+   COLOUR branco/preto + campo menta; verde-escuro como tinta no modo escuro
+   TYPE Space Grotesk 700 + Inter
+   LAYOUT portátil: campo menta à esquerda com o número e a conclusão, barras à direita; telemóvel: empilhado */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0d0c);--ink:light-dark(#0d0f0e,#eef4f0);--mute:light-dark(#5a615d,#9aa59f);--line:light-dark(#e3e6e4,#25302b);--mint:light-dark(#b8f5d0,#123524);--mintink:light-dark(#0d0f0e,#b8f5d0);--bar:light-dark(#0d0f0e,#b8f5d0);--soft:light-dark(#f4f6f5,#141a17)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+h1,h2,.big{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;line-height:1.05}
+h1{font-size:clamp(30px,4vw,46px);margin:0 0 14px}
+h2{font-size:clamp(22px,2.6vw,30px);margin:0 0 6px}
+p{margin:0 0 12px}
+a{color:inherit;text-decoration-thickness:1px;text-underline-offset:3px}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.top{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+.field{background:var(--mint);color:var(--mintink);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + clamp(28px,4vw,56px))}
+.big{font-size:clamp(54px,8vw,96px);font-weight:700;margin:6px 0 4px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:14px;margin-top:22px}
+.kpis b{display:block;font:700 26px/1.1 "Space Grotesk",sans-serif}
+.kpis span{font-size:13px}
+.lead{font-size:17px;max-width:40em}
+.rows{display:grid;gap:10px;margin-top:14px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 4.2em;gap:4px 12px;align-items:center}
+.row .lab{font-size:14px;display:flex;gap:8px;justify-content:space-between}
+.row .lab em{font-style:normal;color:var(--mute);white-space:nowrap}
+.track{grid-column:1;height:12px;background:var(--soft);border-radius:2px;overflow:hidden}
+.track i{display:block;height:100%;background:var(--bar)}
+.row .pct{grid-row:1/span 2;grid-column:2;font:700 20px "Space Grotesk",sans-serif;text-align:right;white-space:nowrap}
+.note{font-size:13px;color:var(--mute)}
+.scroll{overflow-x:auto;border-top:1px solid var(--line);margin-top:12px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{font-weight:600;text-align:left;color:var(--mute);font-size:13px}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:3px;padding:1px 6px;margin:2px 4px 0 0;white-space:nowrap}
+.tag.k{background:var(--mint);color:var(--mintink);border-color:transparent}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px)}
+.stores .row{grid-template-columns:7.5em minmax(0,1fr) 4em}
+.stores .row .track{grid-column:2}
+.stores .row .pct{grid-row:auto;grid-column:3;font-size:15px}
+details summary{cursor:pointer;font-weight:600;padding:8px 0}
+ul{margin:0;padding-left:20px}li{margin-bottom:6px}
+@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute);font-size:12px}.stack td.n{text-align:right}}
+</style>
+<section class="top">
+  <div class="band field">
+    <p class="note" style="color:inherit;opacity:.75"><span id="data"></span> · tecnologia</p>
+    <h1 id="titulo">Nenhum erro de preço evidente, mas há bons negócios fora do normal</h1>
+    <div class="big" id="total"></div>
+    <p id="sub">preços de tecnologia lidos e cruzados entre si.</p>
+    <div class="kpis" id="kpis"></div>
+  </div>
+  <div class="band">
+    <h2>Maiores descontos encontrados</h2>
+    <p class="note">Sem jogos (ver no fim). Barra = quanto está abaixo do preço normal.</p>
+    <div class="rows" id="barras"></div>
+  </div>
+</section>
+
+<section class="band" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>Os que valem mesmo a pena ver</h2>
+  <p class="note">Produtos de 500 € ou mais com desconto grande, e descontos confirmados por outras lojas, pelo preço oficial da Apple ou pelas outras versões do mesmo produto.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Produto</th><th>Loja</th><th class="n">Agora</th><th class="n">Normal</th><th class="n">Desconto</th><th>Porquê</th></tr></thead><tbody id="top3"></tbody></table></div>
+</div></section>
+
+<section class="band" style="background:var(--soft)"><div class="wrap">
+  <h2>Todos os descontos fora do normal</h2>
+  <p class="note">Desconto de 50% ou mais face ao preço riscado, 40% abaixo das outras versões, 30% abaixo de outras 2 lojas ou do preço oficial Apple. Ordenado do maior para o menor.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Produto</th><th>Loja</th><th class="n">Agora</th><th class="n">Normal</th><th class="n">Desconto</th><th>Método</th></tr></thead><tbody id="todos"></tbody></table></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Onde o mesmo produto está mais barato</h2>
+  <p class="note" id="difnota"></p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Produto</th><th>Mais barato</th><th>Mais caro</th><th class="n">Poupa</th></tr></thead><tbody id="difs"></tbody></table></div>
+</div></section>
+
+<section class="band" style="border-top:1px solid var(--line)"><div class="wrap two">
+  <div>
+    <h2>Lojas analisadas</h2>
+    <div class="rows stores" id="lojas"></div>
+    <p class="note" style="margin-top:14px">De fora, por bloquearem leituras automáticas: PCDiga, PCComponentes, Fnac, El Corte Inglés, KuantoKusta, Darty, Novo Atalho, Chip7 e Continente.</p>
+  </div>
+  <div>
+    <h2>Como foi feito</h2>
+    <ul>
+      <li><b>Mesmo modelo noutras lojas:</b> o código do modelo no nome (ex.: 65M70H, Q27G4ZR) junta o mesmo produto em lojas diferentes; só conta com pelo menos 2 outras lojas a comparar.</li>
+      <li><b>Preço riscado:</b> o preço anterior ou PVPR que a própria loja mostra.</li>
+      <li><b>Outras versões:</b> a mesma referência noutra cor ou acabamento, na mesma loja.</li>
+      <li><b>Preço oficial Apple:</b> o "desde" de cada modelo na apple.com/pt.</li>
+      <li>Ignorados: acessórios, capas, recondicionados, outlet e packs.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band" style="background:var(--soft)"><div class="wrap">
+  <details><summary id="jogosresumo">Jogos em liquidação</summary>
+  <p class="note">Descontos grandes em jogos são normais em fim de stock; ficam aqui para referência.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Jogo</th><th>Loja</th><th class="n">Agora</th><th class="n">Normal</th><th class="n">Desconto</th></tr></thead><tbody id="jogos"></tbody></table></div>
+  </details>
+</div></section>
+
+<script id="dados" type="application/json">__DADOS__</script>
+<script>
+{
+const D=JSON.parse(document.getElementById('dados').textContent);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur=v=>v.toLocaleString('pt-PT',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+const pc=v=>'-'+Math.round(v*100)+'%';
+const curto=n=>{n=n.replace(/\s*\(.*$/,'');return n.length>60?n.slice(0,58)+'…':n};
+const jogo=a=>/^\s*jogo\b/i.test(a.nome);
+const nao=D.achados.filter(a=>!jogo(a)), jogos=D.achados.filter(jogo);
+const lnk=a=>`<a href="${esc(a.url)}">${esc(curto(a.nome))}</a>`;
+document.getElementById('total').textContent=D.produtos.toLocaleString('pt-PT');
+document.getElementById('data').textContent='Análise de '+D.data;
+document.getElementById('sub').textContent=`preços de tecnologia lidos em ${Object.keys(D.por_loja).length} lojas e cruzados entre si.`;
+if(!D.achados.length){document.getElementById('titulo').textContent='Nenhum preço fora do normal nesta leitura';}
+const kp=[[0,'erros de preço evidentes'],[D.achados.length,'descontos fora do normal'],[D.grupos_multiloja,'modelos à venda em 2+ lojas'],[D.n_diferencas,'diferenças entre lojas ≥10%']];
+document.getElementById('kpis').innerHTML=kp.map(([v,t])=>`<div><b>${v.toLocaleString('pt-PT')}</b><span>${t}</span></div>`).join('');
+const top=nao.slice().sort((a,b)=>b.desconto-a.desconto).filter((a,i,arr)=>arr.findIndex(x=>curto(x.nome).replace(/ (PRETO|AZUL|BRANCO|VERDE|ROSA|LAVANDA).*$/i,'')===curto(a.nome).replace(/ (PRETO|AZUL|BRANCO|VERDE|ROSA|LAVANDA).*$/i,''))===i).slice(0,10);
+const max=Math.max(...top.map(a=>a.desconto));
+document.getElementById('barras').innerHTML=top.map(a=>`<div class="row"><div class="lab"><span>${lnk(a)}</span><em>${esc(a.loja)} · ${eur(a.preco)}</em></div><div class="pct">${pc(a.desconto)}</div><div class="track"><i style="width:${(a.desconto/max*100).toFixed(1)}%"></i></div></div>`).join('');
+const conf=nao.filter(a=>a.metodos.some(m=>m!=='Desconto face ao preço riscado')||a.preco>=500).sort((a,b)=>b.preco-a.preco).slice(0,6);
+const porque=a=>a.comparados.length?esc(a.comparados.join(' · ')):esc(a.detalhe);
+document.getElementById('top3').innerHTML=conf.map(a=>`<tr><td data-l="Produto">${lnk(a)}</td><td data-l="Loja">${esc(a.loja)}</td><td class="n" data-l="Agora"><b>${eur(a.preco)}</b></td><td class="n" data-l="Normal">${eur(a.normal)}</td><td class="n" data-l="Desconto">${pc(a.desconto)}</td><td data-l="Porquê">${porque(a)}</td></tr>`).join('');
+const tags=a=>a.metodos.map(m=>`<span class="tag${m.startsWith('Mesmo')||m.startsWith('Apple')?' k':''}">${esc(m)}</span>`).join('');
+document.getElementById('todos').innerHTML=nao.slice().sort((a,b)=>b.desconto-a.desconto).map(a=>`<tr><td data-l="Produto">${lnk(a)}</td><td data-l="Loja">${esc(a.loja)}</td><td class="n" data-l="Agora">${eur(a.preco)}</td><td class="n" data-l="Normal">${eur(a.normal)}</td><td class="n" data-l="Desconto">${pc(a.desconto)}</td><td data-l="Método">${tags(a)}</td></tr>`).join('');
+document.getElementById('difnota').textContent=`${D.n_diferencas} produtos estão em pelo menos duas lojas com 10% ou mais de diferença. Aqui os ${D.diferencas.length} maiores.`;
+document.getElementById('difs').innerHTML=D.diferencas.map(d=>{const a=d.lojas[0],b=d.lojas[d.lojas.length-1];return `<tr><td data-l="Produto"><a href="${esc(a.url)}">${esc(curto(d.nome))}</a></td><td data-l="Mais barato"><b>${esc(a.loja)}</b> ${eur(a.preco)}</td><td data-l="Mais caro">${esc(b.loja)} ${eur(b.preco)}</td><td class="n" data-l="Poupa">${pc(d.diferenca)}</td></tr>`}).join('');
+const L=Object.entries(D.por_loja), lm=Math.max(...L.map(x=>x[1]));
+document.getElementById('lojas').innerHTML=L.map(([l,n])=>`<div class="row"><div>${esc(l)}</div><div class="track"><i style="width:${(n/lm*100).toFixed(1)}%"></i></div><div class="pct">${n.toLocaleString('pt-PT')}</div></div>`).join('');
+document.getElementById('jogosresumo').textContent=`Jogos em liquidação (${jogos.length})`;
+document.getElementById('jogos').innerHTML=jogos.map(a=>`<tr><td data-l="Jogo">${lnk(a)}</td><td data-l="Loja">${esc(a.loja)}</td><td class="n" data-l="Agora">${eur(a.preco)}</td><td class="n" data-l="Normal">${eur(a.normal)}</td><td class="n" data-l="Desconto">${pc(a.desconto)}</td></tr>`).join('');
+}
+</script>
