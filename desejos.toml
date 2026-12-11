@@ -1,0 +1,52 @@
+# Lista de desejos: produtos que quer comprar e o preço que considera excelente.
+# Em cada leitura, TODAS as lojas são comparadas com esta lista. Se um produto
+# aparecer ao preço-alvo ou abaixo, recebe logo "🎯 Preço-alvo atingido" no Telegram.
+#
+#   procurar      palavras que têm de aparecer TODAS no nome (maiúsculas e acentos não contam)
+#   preco_maximo  o seu preço-alvo, em euros
+#   excluir       (opcional) expressão com palavras que NÃO podem aparecer, ex.: "max|plus"
+#   preco_minimo  (opcional) ignora abaixo deste valor
+#   lojas         (opcional) só estas lojas, ex.: ["worten", "radiopopular"]
+#
+# Capas, películas, cabos, recondicionados e afins são ignorados automaticamente
+# (acrescente incluir_acessorios = true se quiser mesmo um acessório).
+# Para acrescentar um produto, copie um bloco [[desejo]] e mude os valores.
+
+[[desejo]]
+nome = "Razer Viper V4 Pro"
+procurar = "viper v4 pro"
+preco_maximo = 99
+
+[[desejo]]
+nome = "iPhone 18 Pro"
+procurar = "iphone 18 pro"
+excluir = "max"          # sem isto, um iPhone 18 Pro Max também contava
+preco_maximo = 1050
+
+# --- Exemplos (tire o # do início das linhas para ativar) ---
+
+# [[desejo]]
+# nome = "iPhone 18 Pro Max"
+# procurar = "iphone 18 pro max"
+# preco_maximo = 1200
+
+# [[desejo]]
+# nome = "PS5 Pro"
+# procurar = "consola ps5 pro"
+# preco_maximo = 599
+
+# [[desejo]]
+# nome = "Nintendo Switch 2"
+# procurar = "consola switch 2"
+# preco_maximo = 399
+
+# [[desejo]]
+# nome = "Placa gráfica RTX 5070 Ti"
+# procurar = "rtx 5070 ti"
+# excluir = "pc|portatil|portátil|desktop"
+# preco_maximo = 699
+
+# [[desejo]]
+# nome = "AirPods Pro 3"
+# procurar = "airpods pro 3"
+# preco_maximo = 199

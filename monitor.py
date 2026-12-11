@@ -179,6 +179,9 @@ def verificar(db: sqlite3.Connection, cfg: dict, sessao, limite: int | None) -> 
     linhas = db.execute("SELECT url FROM produtos WHERE ativo=1 ORDER BY loja, url").fetchall()
     urls = [r[0] for r in linhas][: limite or None]
     print(f"A verificar {len(urls)} produtos…")
+    from desejos import carregar
+
+    desejos = carregar(PASTA / "desejos.toml")
     alertas: list[Alerta] = []
     ultimo_pedido: dict[str, float] = {}
     ok = falhas = 0
@@ -204,9 +207,9 @@ def verificar(db: sqlite3.Connection, cfg: dict, sessao, limite: int | None) -> 
             print(f"[erro] {url}: {e}")
             continue
         ok += 1
-        novos = registar(db, p, cfg)
+        novos = registar(db, p, cfg) + avisar_desejos(db, p, desejos, cfg)
         db.commit()
-        enviar([a for a in novos if a.nivel == "erro"], cfg)  # erros: avisa logo
+        enviar([a for a in novos if a.nivel in ("erro", "alvo")], cfg)  # erros: avisa logo
         alertas += novos
         db.commit()
 
@@ -284,6 +287,11 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
     from apple import modelo_apple, precos_oficiais
     from modelos import chave_modelo
 
+    from desejos import carregar
+
+    desejos = carregar(PASTA / "desejos.toml")
+    if desejos:
+        print(f"  Lista de desejos: {len(desejos)} produtos com preço-alvo", flush=True)
     oficiais = precos_oficiais()
     if oficiais:
         print(f"  Preços oficiais Apple: {len(oficiais)} modelos", flush=True)
@@ -320,7 +328,8 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
                 oficial = (modelo, oficiais[modelo]) if modelo else None
                 chave = chave_modelo(p.nome, oficiais, cfg["apple_chip_minimo_mac"])
                 novos = registar(db, p, cfg_cat, irmaos, oficial, chave)
-                erros = [a for a in novos if a.nivel == "erro"]
+                novos += avisar_desejos(db, p, desejos, cfg)
+                erros = [a for a in novos if a.nivel in ("erro", "alvo")]
                 if erros:
                     db.commit()
                     enviar(erros, cfg)  # possíveis erros: avisa logo, sem esperar pelo fim
@@ -336,7 +345,9 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
         nav.fechar()
     limpar(db, cfg)
     n_erros = sum(a.nivel == "erro" for a in alertas)
-    print(f"Total lido: {lidos}  Possíveis erros: {n_erros}  Promoções fortes: {len(alertas) - n_erros}")
+    n_alvos = sum(a.nivel == "alvo" for a in alertas)
+    n_promo = sum(a.nivel == "promocao" for a in alertas)
+    print(f"Total lido: {lidos}  Possíveis erros: {n_erros}  Preços-alvo: {n_alvos}  Promoções fortes: {n_promo}")
     enviar_resumo([a for a in alertas if a.nivel == "promocao"], cfg)
     sinal_de_vida(db, cfg)
 
@@ -432,11 +443,31 @@ def verificar_avaria(db: sqlite3.Connection, categoria: str, erro: str | None, c
     enviar_avaria(categoria, erro, cfg)
 
 
-def ja_avisado(db, url: str, preco: float, horas: float) -> bool:
+def avisar_desejos(db: sqlite3.Connection, p: Produto, desejos: list, cfg: dict) -> list[Alerta]:
+    """Lista de desejos: aviso imediato quando um produto chega ao preço-alvo."""
+    if not desejos or not p.disponivel:
+        return []
+    from desejos import verificar_desejos
+
+    novos = []
+    for a in verificar_desejos(p, desejos):
+        if not ja_avisado(db, p.url, p.preco, cfg["horas_entre_alertas_repetidos"], nivel="alvo"):
+            db.execute(
+                "INSERT INTO alertas(url, quando, preco, motivo, nivel) VALUES (?,?,?,?,?)",
+                (p.url, agora(), p.preco, a.motivo, a.nivel),
+            )
+            novos.append(a)
+    return novos
+
+
+def ja_avisado(db, url: str, preco: float, horas: float, nivel: str | None = None) -> bool:
     desde = (datetime.now(timezone.utc) - timedelta(hours=horas)).isoformat()
-    return db.execute(
-        "SELECT 1 FROM alertas WHERE url=? AND quando>=? AND ABS(preco-?)<0.01", (url, desde, preco)
-    ).fetchone() is not None
+    sql = "SELECT 1 FROM alertas WHERE url=? AND quando>=? AND ABS(preco-?)<0.01"
+    args: tuple = (url, desde, preco)
+    if nivel:
+        sql += " AND nivel=?"
+        args += (nivel,)
+    return db.execute(sql, args).fetchone() is not None
 
 
 def listar(db) -> None:

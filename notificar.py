@@ -16,7 +16,19 @@ NOMES_LOJA = {
 
 def formatar(a: Alerta) -> str:
     p = a.produto
-    linhas = [f"🚨 Possível erro de preço: {NOMES_LOJA.get(p.loja, p.loja)}", p.nome]
+    loja = NOMES_LOJA.get(p.loja, p.loja)
+    if a.nivel == "alvo":
+        linhas = [f"🎯 Preço-alvo atingido: {loja}", p.nome]
+        if p.tamanho:
+            linhas.append(f"Tamanho: {p.tamanho}")
+        linhas.append(f"Agora: {p.preco:.2f} € (o seu alvo: até {a.preco_normal:.2f} €)")
+        if p.preco_referencia:
+            linhas.append(f"Preço de referência da loja: {p.preco_referencia:.2f} €")
+        if p.nota:
+            linhas.append(p.nota)
+        linhas.append(p.url.split("#")[0])
+        return "\n".join(linhas)
+    linhas = [f"🚨 Possível erro de preço: {loja}", p.nome]
     if p.tamanho:
         linhas.append(f"Tamanho: {p.tamanho}")
     linhas.append(f"Agora: {p.preco:.2f} €")
