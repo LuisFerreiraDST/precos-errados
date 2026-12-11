@@ -56,3 +56,10 @@ max_paginas = 10                # páginas de listagem por categoria (pode ser a
 telegram_bot_token = ""
 telegram_chat_id = ""
 ntfy_topic = ""                 # ex.: "precos-errados-um-nome-dificil-de-adivinhar"
+
+# PARTILHA COM A CLOUD (só no computador de casa)
+# Com uma chave do GitHub, o computador envia no fim de cada leitura os preços que leu
+# (Worten, Tommy, Amazon) para a cloud, que os junta ao relatório e à comparação entre lojas.
+# Veja no README como criar a chave (fine-grained token, só este repositório, Contents: Read and write).
+github_repo = "LuisFerreiraDST/precos-errados"
+github_token = ""

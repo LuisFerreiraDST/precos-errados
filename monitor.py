@@ -78,6 +78,10 @@ CONFIG_PADRAO = {
     "chromium_executavel": "",
     "tamanhos": [],                   # ex.: ["M", "L", "30", "32", "40", "41"]; vazio = todos
     "genero": "ambos",                # roupa: "homem", "mulher" ou "ambos"
+    # Partilha computador <-> cloud (ramo "dados" do repositório GitHub)
+    "github_repo": "LuisFerreiraDST/precos-errados",
+    "github_token": "",               # só no computador de casa: chave para enviar os dados
+    "importar_casa": True,            # a cloud junta os dados enviados pelo computador
     # Roupa: só descontos muito grandes (os saldos de 50-60% são normais e dariam avisos a mais)
     "moda_desconto_referencia": 0.80,          # possível erro: >= 80% abaixo do preço riscado
     "moda_promo_desconto_referencia": 0.70,    # promoção forte: >= 70% abaixo do preço riscado
@@ -314,6 +318,11 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
 
     alertas: list[Alerta] = []
     lidos = 0
+    lojas_lidas: set[str] = set()
+    if not cfg.get("github_token"):  # na cloud: junta primeiro o que o computador de casa enviou
+        from partilha import importar
+
+        importar(db, cfg)
     from apple import modelo_apple, precos_oficiais
     from modelos import chave_modelo
 
@@ -346,6 +355,7 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
                     if filtro and not filtro.search(p.nome):
                         continue
                     todos.append(p)
+                    lojas_lidas.add(p.loja)
             except Exception as e:  # uma categoria com problemas não pára as outras
                 erro_cat = str(e).splitlines()[0][:200]
                 print(f"[erro] {c['nome']}: {erro_cat}")
@@ -385,6 +395,10 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
         nav.fechar()
     guardar_estatisticas(db, desejos)
     limpar(db, cfg)
+    if cfg.get("github_token") and lojas_lidas:  # no computador de casa: envia os dados para a cloud
+        from partilha import exportar
+
+        exportar(db, cfg, lojas_lidas)
     n_erros = sum(a.nivel == "erro" for a in alertas)
     n_alvos = sum(a.nivel == "alvo" for a in alertas)
     n_promo = sum(a.nivel == "promocao" for a in alertas)
@@ -447,8 +461,14 @@ def configurar(caminho: Path) -> None:
     t_pes = input("Sapatilhas/ténis (ex.: 40 41) [Enter para não filtrar]: ").split()
     tamanhos = [t.upper() for t in t_cima] + t_calcas + t_pes
 
+    print("\nPartilha com a cloud: cole a chave do GitHub (começa por github_pat_), ou Enter para manter/saltar.")
+    chave_gh = input("Chave do GitHub: ").strip()
+
     texto = caminho.read_text(encoding="utf-8") if caminho.exists() else ""
-    for chave, valor in (("genero", f'"{genero}"'), ("tamanhos", "[" + ", ".join(f'"{t}"' for t in tamanhos) + "]")):
+    valores = [("genero", f'"{genero}"'), ("tamanhos", "[" + ", ".join(f'"{t}"' for t in tamanhos) + "]")]
+    if chave_gh:
+        valores.append(("github_token", f'"{chave_gh}"'))
+    for chave, valor in valores:
         linha = f"{chave} = {valor}"
         if re.search(rf"^\s*{chave}\s*=", texto, re.M):
             texto = re.sub(rf"^\s*{chave}\s*=.*$", linha, texto, count=1, flags=re.M)
@@ -641,7 +661,7 @@ def main() -> None:
 
         # A análise tem a sua própria base de dados (analise.db), com todas as lojas de tecnologia,
         # e não envia avisos: é só para o relatório.
-        cfg_a = {**cfg, "base_dados": "analise.db", "telegram_bot_token": "", "ntfy_topic": "",
+        cfg_a = {**cfg, "base_dados": "analise.db", "telegram_bot_token": "", "ntfy_topic": "", "github_token": "",
                  "avisar_promocoes": False, "avisar_avarias": False, "sinal_de_vida_diario": False}
         env_tg = {k: os.environ.pop(k) for k in ("TELEGRAM_BOT_TOKEN", "NTFY_TOPIC") if k in os.environ}
         db_a = abrir_bd(cfg_a)

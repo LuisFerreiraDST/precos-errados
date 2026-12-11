@@ -144,6 +144,16 @@ Faça duplo clique em `relatorio.bat`:
 
 O relatório mostra os descontos fora do normal (mesmo modelo noutras lojas, preço riscado, outras versões, preço oficial Apple) e onde o mesmo produto está mais barato. Usa uma base de dados própria (`analise.db`) e não envia avisos.
 
+## Computador e cloud a trabalhar em conjunto
+
+O computador de casa lê as lojas que bloqueiam a cloud (Worten, Tommy oficial, Amazon). No fim de cada leitura envia os preços e os avisos já enviados para o ramo `dados` do repositório (ficheiro `casa.json`, substituído de cada vez). O GitHub Actions e o relatório diário vão buscar esse ficheiro antes de analisar: a comparação entre lojas, as medianas e o relatório passam a incluir as lojas de casa, e os avisos não se repetem. Com o computador desligado, tudo continua só com as lojas da cloud.
+
+Para o computador poder enviar, crie uma chave do GitHub (uma vez):
+1. Abra github.com/settings/personal-access-tokens/new (Fine-grained token).
+2. Nome: `precos-errados`; Expiration: 1 ano; Repository access: **Only select repositories** → `precos-errados`.
+3. Permissions → Repository permissions → **Contents: Read and write**. Carregue em **Generate token** e copie-o.
+4. Corra `configurar.bat` e cole a chave quando pedir (ou escreva `github_token = "..."` em `config.toml`).
+
 ## Medianas guardadas
 
 Em cada leitura fica guardada, por dia, a mediana, o mínimo e o máximo de cada modelo (todas as lojas) e de cada desejo, durante um ano (tabela `estatisticas` na base de dados). Quando um modelo está hoje só numa loja, a regra "mesmo modelo noutras lojas" compara com a mediana guardada dos últimos 30 dias.
