@@ -12,6 +12,10 @@ on:
 # essas três ficam no computador de casa (correr_eletronica.bat / correr_moda.bat).
 #
 # Uma leitura de cada vez: partilham a mesma base de dados
+# Escrever no ramo "dados" (partilha de preços e avisos com o computador de casa)
+permissions:
+  contents: write
+
 concurrency:
   group: verificar-precos
   cancel-in-progress: false
@@ -50,6 +54,8 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          PRECOS_ORIGEM: nuvem
+          PRECOS_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PYTHONUNBUFFERED: "1"
         run: |
           fim=$((SECONDS + 5*3600 + 1800))
@@ -57,7 +63,7 @@ jobs:
           while [ $SECONDS -lt $fim ]; do
             inicio=$SECONDS
             echo "::group::Eletrónica (volta $volta)"
-            python monitor.py varrer "radio popular" globaldata castro auchan || true
+            python monitor.py varrer "radio popular" globaldata castro auchan tek4life || true
             echo "::endgroup::"
             if [ $((volta % 3)) -eq 0 ]; then
               echo "::group::Moda - Urban Project (volta $volta)"

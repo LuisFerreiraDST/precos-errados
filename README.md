@@ -56,6 +56,10 @@ Em vez de `procurar` pode usar `padrao`, uma expressão regular sobre o nome (us
 
 **Apple oficial (apple.com/pt)**: não é vigiada como loja; serve de preço de referência para os produtos Apple de todas as lojas. Capas, acessórios, recondicionados e Macs com chip antigo (M1–M4) não são comparados.
 
+**Tek4life**: Apple, consolas, periféricos, monitores, portáteis e headsets gaming, placas gráficas e desktops.
+
+**Excluídos**: jogos de Xbox e de Nintendo Switch (config `excluir_produtos`).
+
 **Castro Electrónica**: consolas e mesas gaming. É sobretudo uma loja de componentes e peças.
 
 **Moda**:
@@ -172,9 +176,10 @@ Em cada leitura fica guardada, por dia, a mediana, o mínimo e o máximo de cada
 
 Os limites e tamanhos vêm de `config.exemplo.toml`; o token nunca fica no código. O histórico de preços é guardado na cache do GitHub.
 
-**Onde corre**:
-- **GitHub (24 h por dia)**: Radio Popular, Globaldata, Castro, Auchan (de hora a hora) e Urban Project (de 3 em 3 horas).
-- **Computador de casa (quando ligado)**: Worten, Tommy oficial e Amazon, que bloqueiam os servidores do GitHub (`agendar.bat`).
+**Onde corre**: os dois em conjunto.
+- **Computador de casa (quando ligado)**: todas as lojas — Worten, Radio Popular, Globaldata, Castro, Auchan, Tek4life, toda a moda, Tommy oficial e Amazon (`agendar.bat`).
+- **GitHub (24 h por dia)**: as lojas que não bloqueiam a cloud (Radio Popular, Globaldata, Castro, Auchan, Tek4life, Urban Project).
+- Cada lado envia os seus preços e avisos para o ramo `dados` (`casa.json` / `nuvem.json`) e junta os do outro antes de cada leitura: os avisos não se repetem e a comparação entre lojas usa tudo.
 
 ## Limitações
 

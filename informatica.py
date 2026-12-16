@@ -156,3 +156,60 @@ def listar_auchan(url: str, max_paginas: int, pausa: float, por_pagina: int = 24
             vistos.add(p.url)
             yield p
         time.sleep(pausa + random.uniform(0, 1))
+
+
+# --------------------------------------------------------------------------- Tek4life
+def produtos_tek4life(h: str) -> list[Produto]:
+    """Shopify: cada cartão tem o link (/products/...), o nome, o preço de saldo,
+    o PVP da loja e o PVPr (recomendado pelo fabricante)."""
+    produtos = []
+    for bloco in h.split('class="product-card__link"')[1:]:
+        bloco = bloco[:30000]
+        lnk = re.search(r'href="\s*(/products/[a-z0-9-]+)', bloco) or re.search(r'href="\s*(/products/[a-z0-9-]+)', h)
+        nome = re.search(r'<span class="visually-hidden">\s*([^<]+?)\s*</span>', bloco)
+        preco = re.search(r'<span class="price">\s*<span class="money">(.*?)</span>\s*</span>', bloco, re.S)
+        if not lnk or not nome or not preco:
+            continue
+        try:
+            valor = _num(re.sub(r"<[^>]+>", "", preco.group(1)))
+        except ValueError:
+            continue
+        ref = None
+        loja = re.search(r'class="price-loja-number">\s*([^<]+)<', bloco)
+        pvpr = re.search(r'data-unit-price-pvpr="(\d+)"', bloco)
+        try:
+            if loja:
+                ref = _num(loja.group(1))
+            elif pvpr:
+                ref = int(pvpr.group(1)) / 100
+        except ValueError:
+            ref = None
+        esgotado = re.search(r"esgotado|sold out|indispon[ií]vel", bloco, re.I) is not None
+        produtos.append(
+            Produto(
+                loja="tek4life",
+                url=urljoin("https://www.tek4life.pt", lnk.group(1)),
+                nome=htmllib.unescape(nome.group(1)).strip(),
+                preco=valor,
+                preco_referencia=ref if ref and ref > valor else None,
+                disponivel=not esgotado,
+            )
+        )
+    return produtos
+
+
+def listar_tek4life(url: str, max_paginas: int, pausa: float) -> Iterator[Produto]:
+    s = _sessao()
+    vistos: set[str] = set()
+    for n in range(1, max_paginas + 1):
+        r = _get(s, url if n == 1 else _com_parametro(url, page=n))
+        if r.status_code >= 400:
+            print(f"  [tek4life] {r.url} -> HTTP {r.status_code}")
+            return
+        novos = [p for p in produtos_tek4life(r.text) if p.url not in vistos]
+        if not novos:
+            return
+        for p in novos:
+            vistos.add(p.url)
+            yield p
+        time.sleep(pausa + random.uniform(0, 1))

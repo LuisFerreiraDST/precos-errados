@@ -208,6 +208,48 @@ nome = "Globaldata - Refrigeração (coolers e AIO)"
 url = "https://www.globaldata.pt/componentes/cooling"
 max_paginas = 10
 
+# ------------------------------------------------------------------------ Tek4life
+# Loja Shopify: 24 produtos por página, lidos sem browser.
+[[categoria]]
+nome = "Tek4life - Apple"
+url = "https://www.tek4life.pt/collections/apple"
+max_paginas = 10
+
+[[categoria]]
+nome = "Tek4life - Consolas"
+url = "https://www.tek4life.pt/collections/consolas"
+max_paginas = 3
+
+[[categoria]]
+nome = "Tek4life - Periféricos gaming"
+url = "https://www.tek4life.pt/collections/perifericos-gaming"
+max_paginas = 10
+
+[[categoria]]
+nome = "Tek4life - Monitores gaming"
+url = "https://www.tek4life.pt/collections/monitores-gaming"
+max_paginas = 4
+
+[[categoria]]
+nome = "Tek4life - Portáteis gaming"
+url = "https://www.tek4life.pt/collections/portateis-gaming"
+max_paginas = 4
+
+[[categoria]]
+nome = "Tek4life - Headsets gaming"
+url = "https://www.tek4life.pt/collections/headsets-gaming"
+max_paginas = 4
+
+[[categoria]]
+nome = "Tek4life - Placas gráficas"
+url = "https://www.tek4life.pt/collections/placas-graficas"
+max_paginas = 3
+
+[[categoria]]
+nome = "Tek4life - Desktops"
+url = "https://www.tek4life.pt/collections/computadores-desktop"
+max_paginas = 4
+
 # ------------------------------------------------------------- Castro Electrónica
 # Loja sobretudo de componentes e peças; aqui só o que interessa a gaming.
 [[categoria]]

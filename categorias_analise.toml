@@ -345,3 +345,52 @@ nome = "Tech - Auchan - Smartwatches"
 url = "https://www.auchan.pt/pt/tecnologia/smartphones-e-smartwatches/smartwatches-e-smartbands/"
 max_paginas = 6
 
+[[categoria]]
+nome = "Tek4life - Apple"
+url = "https://www.tek4life.pt/collections/apple"
+max_paginas = 10
+
+[[categoria]]
+nome = "Tek4life - Consolas"
+url = "https://www.tek4life.pt/collections/consolas"
+max_paginas = 3
+
+[[categoria]]
+nome = "Tek4life - Periféricos gaming"
+url = "https://www.tek4life.pt/collections/perifericos-gaming"
+max_paginas = 10
+
+[[categoria]]
+nome = "Tek4life - Monitores gaming"
+url = "https://www.tek4life.pt/collections/monitores-gaming"
+max_paginas = 4
+
+[[categoria]]
+nome = "Tek4life - Portáteis gaming"
+url = "https://www.tek4life.pt/collections/portateis-gaming"
+max_paginas = 4
+
+[[categoria]]
+nome = "Tek4life - Headsets gaming"
+url = "https://www.tek4life.pt/collections/headsets-gaming"
+max_paginas = 4
+
+[[categoria]]
+nome = "Tek4life - Placas gráficas"
+url = "https://www.tek4life.pt/collections/placas-graficas"
+max_paginas = 3
+
+[[categoria]]
+nome = "Tek4life - Desktops"
+url = "https://www.tek4life.pt/collections/computadores-desktop"
+max_paginas = 4
+
+[[categoria]]
+nome = "Tech - Tek4life - Smartphones"
+url = "https://www.tek4life.pt/collections/smartphones"
+max_paginas = 10
+
+[[categoria]]
+nome = "Tech - Tek4life - Portáteis"
+url = "https://www.tek4life.pt/collections/portateis"
+max_paginas = 8

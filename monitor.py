@@ -78,6 +78,8 @@ CONFIG_PADRAO = {
     "chromium_executavel": "",
     "tamanhos": [],                   # ex.: ["M", "L", "30", "32", "40", "41"]; vazio = todos
     "genero": "ambos",                # roupa: "homem", "mulher" ou "ambos"
+    # Produtos ignorados em tudo (avisos, desejos, relatório): expressão sobre o nome
+    "excluir_produtos": r"^\s*jogos?\s+(?:para\s+)?(?:xbox|switch|nintendo)",
     # Partilha computador <-> cloud (ramo "dados" do repositório GitHub)
     "github_repo": "LuisFerreiraDST/precos-errados",
     "github_token": "",               # só no computador de casa: chave para enviar os dados
@@ -319,10 +321,10 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
     alertas: list[Alerta] = []
     lidos = 0
     lojas_lidas: set[str] = set()
-    if not cfg.get("github_token"):  # na cloud: junta primeiro o que o computador de casa enviou
-        from partilha import importar
+    excluir = re.compile(cfg["excluir_produtos"], re.I) if cfg.get("excluir_produtos") else None
+    from partilha import exportar, importar, token
 
-        importar(db, cfg)
+    importar(db, cfg)  # junta primeiro os preços e avisos do outro lado (casa <-> cloud)
     from apple import modelo_apple, precos_oficiais
     from modelos import chave_modelo
 
@@ -353,6 +355,8 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
             try:
                 for p in listar(nav, c["url"], c.get("max_paginas", cfg["max_paginas"]), cfg["pausa_segundos"]):
                     if filtro and not filtro.search(p.nome):
+                        continue
+                    if excluir and excluir.search(p.nome):
                         continue
                     todos.append(p)
                     lojas_lidas.add(p.loja)
@@ -395,9 +399,7 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
         nav.fechar()
     guardar_estatisticas(db, desejos)
     limpar(db, cfg)
-    if cfg.get("github_token") and lojas_lidas:  # no computador de casa: envia os dados para a cloud
-        from partilha import exportar
-
+    if token(cfg) and lojas_lidas:  # envia o que leu para o outro lado
         exportar(db, cfg, lojas_lidas)
     n_erros = sum(a.nivel == "erro" for a in alertas)
     n_alvos = sum(a.nivel == "alvo" for a in alertas)
@@ -661,10 +663,13 @@ def main() -> None:
 
         # A análise tem a sua própria base de dados (analise.db), com todas as lojas de tecnologia,
         # e não envia avisos: é só para o relatório.
-        cfg_a = {**cfg, "base_dados": "analise.db", "telegram_bot_token": "", "ntfy_topic": "", "github_token": "",
+        cfg_a = {**cfg, "base_dados": "analise.db", "telegram_bot_token": "", "ntfy_topic": "", "github_token": "", "importar_casa": True,
                  "avisar_promocoes": False, "avisar_avarias": False, "sinal_de_vida_diario": False}
-        env_tg = {k: os.environ.pop(k) for k in ("TELEGRAM_BOT_TOKEN", "NTFY_TOPIC") if k in os.environ}
+        env_tg = {k: os.environ.pop(k) for k in ("TELEGRAM_BOT_TOKEN", "NTFY_TOPIC", "PRECOS_GITHUB_TOKEN") if k in os.environ}
         db_a = abrir_bd(cfg_a)
+        from partilha import importar as importar_partilha
+
+        importar_partilha(db_a, cfg_a, todos=True)
         if args.ler:
             print("Leitura completa de tecnologia (demora cerca de 1h15)...")
             varrer(db_a, cfg_a, PASTA / "categorias_analise.toml", None)

@@ -17,11 +17,11 @@ from modelos import chave_modelo  # noqa: E402
 from monitor import chave_grupo  # noqa: E402
 from lojas import Produto  # noqa: E402
 
-LOJAS = {"worten": "Worten", "radiopopular": "Radio Popular", "globaldata": "Globaldata", "castro": "Castro", "auchan": "Auchan"}
+LOJAS = {"worten": "Worten", "radiopopular": "Radio Popular", "globaldata": "Globaldata", "castro": "Castro", "auchan": "Auchan", "tek4life": "Tek4life"}
 MODELO_HTML = Path(__file__).resolve().parent / "relatorio_modelo.html"
 ACESSORIO = re.compile(
     r"\b(capa|case|pel[ií]cula|vidro|protetor|protector|cabo|carregador|adaptador|suporte|base|bolsa|estojo|skin|"
-    r"bracelete|correia|stand|controlo remoto|comando para|para tv|para iphone|para ipad|para ps5|recondic\w*|"
+    r"bracelete|correia|stand|controlo remoto|comando para|para tv|para iphone|para ipad|para ps5|recondic\w*|(?:gr?a?r?de|garde)\s*[abc]\+?|como novo|semi-?novo|refurbished|"
     r"usad[oa]|outlet|caixa aberta|grade [abc]|tinteiro|toner|bateria|kit|pack|bundle)\b",
     re.I,
 )
@@ -76,7 +76,9 @@ def analisar(db: sqlite3.Connection) -> dict:
             return datetime.fromisoformat(q).astimezone().strftime("%d/%m %H:%M")
         except ValueError:
             return ""
-    prods = [dict(loja=l, url=u, nome=n or "", preco=pr, ref=ref, lido=hora(q)) for l, u, n, pr, ref, q in rows if pr and pr > 0]
+    excluir = re.compile(r"^\s*jogos?\s+(?:para\s+)?(?:xbox|switch|nintendo)", re.I)  # jogos Xbox/Switch fora
+    prods = [dict(loja=l, url=u, nome=n or "", preco=pr, ref=ref, lido=hora(q)) for l, u, n, pr, ref, q in rows
+             if pr and pr > 0 and not excluir.search(n or "")]
     por_loja = defaultdict(int)
     for p in prods:
         por_loja[LOJAS[p["loja"]]] += 1

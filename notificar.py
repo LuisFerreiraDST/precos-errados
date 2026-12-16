@@ -10,7 +10,7 @@ from deteccao import Alerta
 NOMES_LOJA = {
     "worten": "Worten", "radiopopular": "Radio Popular", "fnac": "Fnac",
     "urbanproject": "Urban Project", "tommy": "Tommy Hilfiger (loja oficial)", "amazon": "Amazon Espanha",
-    "globaldata": "Globaldata", "castro": "Castro Electrónica", "auchan": "Auchan",
+    "globaldata": "Globaldata", "castro": "Castro Electrónica", "auchan": "Auchan", "tek4life": "Tek4life",
 }
 
 

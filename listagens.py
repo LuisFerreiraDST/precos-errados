@@ -191,6 +191,9 @@ def listar(nav: Navegador, url: str, max_paginas: int, pausa: float) -> Iterator
     elif "globaldata" in host:
         from informatica import listar_globaldata
         yield from listar_globaldata(url, max_paginas, pausa)
+    elif "tek4life" in host:
+        from informatica import listar_tek4life
+        yield from listar_tek4life(url, max_paginas, pausa)
     elif "auchan" in host:
         from informatica import listar_auchan
         yield from listar_auchan(url, max_paginas, pausa)
