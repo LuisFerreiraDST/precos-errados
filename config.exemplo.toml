@@ -15,7 +15,7 @@ promo_desconto_referencia = 0.50    # >= 50% abaixo do preço riscado / PVPR
 promo_queda_historico = 0.30        # >= 30% abaixo da mediana recente
 promo_diferenca_irmaos = 0.35       # >= 35% abaixo das outras versões do produto
 promo_diferenca_entre_lojas = 0.35  # >= 35% abaixo do mesmo EAN noutra loja
-horas_entre_promocoes_repetidas = 168   # a mesma promoção só volta a aparecer ao fim de 7 dias
+horas_entre_promocoes_repetidas = 720   # idem para as promoções
 max_promocoes_resumo = 25
 
 # Preço oficial da Apple (apple.com/pt): cada iPhone/iPad/Mac/Watch é comparado com o
@@ -36,7 +36,7 @@ hora_sinal_de_vida = 9
 dias_historico = 60                 # leituras mais antigas são apagadas
 janela_historico = 10           # quantas leituras recentes entram na mediana
 preco_minimo_produto = 30.0     # ignora produtos cujo preço normal é inferior a isto
-horas_entre_alertas_repetidos = 24
+horas_entre_alertas_repetidos = 720   # o mesmo produto ao mesmo preço só avisa uma vez em 30 dias
 # ROUPA: género e tamanhos. No computador, o mais fácil é correr configurar.bat,
 # que pergunta tudo (incluindo altura e peso para sugerir tamanhos).
 # genero: "homem", "mulher" ou "ambos"

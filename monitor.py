@@ -47,7 +47,7 @@ CONFIG_PADRAO = {
     "promo_desconto_referencia": 0.50,
     "promo_diferenca_entre_lojas": 0.35,
     "promo_diferenca_irmaos": 0.35,
-    "horas_entre_promocoes_repetidas": 168,  # a mesma promoção só volta a aparecer ao fim de 7 dias
+    "horas_entre_promocoes_repetidas": 720,  # a mesma promoção só volta a aparecer ao fim de 30 dias
     "max_promocoes_resumo": 25,
     # Preço oficial Apple (apple.com/pt) como referência para iPhone/iPad/Mac/Watch em todas as lojas
     "diferenca_oficial": 0.45,        # possível erro se >= 45% abaixo do "desde" oficial do modelo
@@ -73,7 +73,8 @@ CONFIG_PADRAO = {
     "horas_entre_avisos_avaria": 24,
     "janela_historico": 10,
     "preco_minimo_produto": 30.0,     # ignora produtos baratos (evita ruído)
-    "horas_entre_alertas_repetidos": 24,
+    "horas_entre_alertas_repetidos": 720,   # o mesmo produto ao mesmo preço só avisa uma vez em 30 dias
+    "min_leituras_estavel": 3,        # com 3+ leituras ao mesmo preço (ou abaixo), deixa de avisar
     "max_paginas": 10,                # páginas de listagem por categoria (Worten: 48 produtos/página)
     "chromium_executavel": "",
     "tamanhos": [],                   # ex.: ["M", "L", "30", "32", "40", "41"]; vazio = todos

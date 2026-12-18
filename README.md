@@ -28,6 +28,11 @@ Em vez de `procurar` pode usar `padrao`, uma expressão regular sobre o nome (us
 
 **Alvo automático (preço médio)**: em cada leitura, o alvo de cada desejo é calculado com os preços dos últimos 30 dias de todas as lojas: tem de estar 20% abaixo do preço habitual (mediana; 50% na roupa, `desconto = 0.50`) **e** 5% abaixo do mais barato visto no mês. O `preco_maximo` só conta enquanto o produto ainda não apareceu em nenhuma leitura. Para um produto ficar sempre com o seu valor, acrescente `fixo = true`.
 
+### Preço estável e avisos repetidos
+
+- Se o produto já esteve a este preço (ou abaixo) nas últimas 3 leituras, **não há aviso**, mesmo com um preço riscado muito mais alto: é um desconto permanente, não um erro. Só uma descida nova conta.
+- O mesmo produto ao mesmo preço só avisa **uma vez em 30 dias** (`horas_entre_alertas_repetidos = 720`).
+
 ### Quando é que um preço é "errado"
 
 | Regra | Quando dispara (padrão) |

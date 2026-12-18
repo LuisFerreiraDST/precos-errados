@@ -36,6 +36,15 @@ _CHAVES_PROMO = {
 }
 
 
+def preco_estavel(preco: float, historico: list[float], cfg: dict) -> bool:
+    """True se a mediana das últimas leituras do produto já está neste preço ou abaixo."""
+    n = cfg.get("min_leituras_estavel", 3)
+    if len(historico) < n:
+        return False
+    recentes = historico[-cfg.get("janela_historico", 10):]
+    return median(recentes) <= preco * (1 + cfg.get("margem_estavel", 0.02))
+
+
 def avaliar(
     p: Produto,
     historico: list[float],
@@ -46,7 +55,13 @@ def avaliar(
     mesmo_modelo: list[tuple[str, float]] | None = None,
 ) -> list[Alerta]:
     """Primeiro procura um possível erro; se não houver e os avisos de promoção estiverem
-    ligados, repete as mesmas regras com limites mais baixos e marca-os como "promocao"."""
+    ligados, repete as mesmas regras com limites mais baixos e marca-os como "promocao".
+
+    Preço estável: se o próprio produto já esteve a este preço (ou abaixo) nas últimas
+    leituras, não há aviso nenhum. Um "preço riscado" de 206 € num rato que está a 59 € há
+    uma semana é um desconto permanente, não um erro; só uma descida nova conta."""
+    if preco_estavel(p.preco, historico, cfg):
+        return []
     alertas = _regras(p, historico, outros_precos_ean, cfg, irmaos, oficial, mesmo_modelo)
     if alertas or not cfg.get("avisar_promocoes"):
         return alertas

@@ -141,8 +141,20 @@ def analisar(db: sqlite3.Connection) -> dict:
                                    lojas=[dict(loja=LOJAS[p["loja"]], preco=round(p["preco"], 2), url=p["url"].split("#")[0], lido=p["lido"]) for p in ordem]))
     diferencas.sort(key=lambda d: -d["diferenca"])
 
+    # Histórico de cada produto: se já esteve a este preço nas últimas leituras, o desconto é
+    # permanente (ex.: rato a 59 € há uma semana com 206 € riscado) e não entra no relatório
+    hist = defaultdict(list)
+    for url, preco in db.execute("SELECT url, preco FROM precos ORDER BY quando"):
+        hist[url].append(preco)
+
+    def estavel(p):
+        h = hist.get(p["url"], [])[:-1][-10:]  # leituras anteriores à atual
+        return len(h) >= 3 and median(h) <= p["preco"] * 1.02
+
     # 2) Desconto face ao preço riscado / PVPR da própria loja
     for p in prods:
+        if estavel(p):
+            continue
         if p["ref"] and p["ref"] > p["preco"] and p["ref"] >= 40 and p["preco"] <= p["ref"] * 0.50 and not ACESSORIO.search(p["nome"]):
             junta(p, "Desconto face ao preço riscado", p["ref"], "preço riscado / PVPR da loja")
 
