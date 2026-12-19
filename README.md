@@ -1,6 +1,6 @@
 # Monitor de preços errados
 
-Vigia **gaming**, **Apple** e **informática** na **Worten**, na **Radio Popular**, na **Globaldata**, na **Castro Electrónica** e na **Auchan**, e **roupa** (Tommy Hilfiger, Tommy Jeans, Calvin Klein, Ralph Lauren, Lacoste) na **Urban Project**, na **loja oficial da Tommy** e na **Amazon Espanha**. Guarda o histórico de preços e avisa por **Telegram** ou **ntfy** quando um preço parece um erro a favor do comprador.
+Vigia **gaming**, **Apple** e **informática** na **Worten**, na **Radio Popular**, na **Globaldata**, na **Castro Electrónica**, na **Auchan**, na **Tek4life**, na **Darty** (antiga MediaMarkt), na **LDLC Espanha** e na **Amazon Espanha**, e **roupa** (Tommy Hilfiger, Tommy Jeans, Calvin Klein, Ralph Lauren, Lacoste) na **Urban Project**, na **loja oficial da Tommy** e na **Amazon Espanha**. Guarda o histórico de preços e avisa por **Telegram** ou **ntfy** quando um preço parece um erro a favor do comprador.
 
 ## Como funciona
 
@@ -27,6 +27,24 @@ preco_maximo = 99
 Em vez de `procurar` pode usar `padrao`, uma expressão regular sobre o nome (usada nos monitores para CS2, para filtrar tamanho e Hz). Capas, películas, cabos e recondicionados são ignorados automaticamente. O produto tem de estar numa das categorias vigiadas (`categorias.toml`).
 
 **Alvo automático (preço médio)**: em cada leitura, o alvo de cada desejo é calculado com os preços dos últimos 30 dias de todas as lojas: tem de estar 20% abaixo do preço habitual (mediana; 50% na roupa, `desconto = 0.50`) **e** 5% abaixo do mais barato visto no mês. O `preco_maximo` só conta enquanto o produto ainda não apareceu em nenhuma leitura. Para um produto ficar sempre com o seu valor, acrescente `fixo = true`.
+
+### Nota de 0 a 100 (promoções inteligentes)
+
+Cada aviso traz uma **nota** que junta todas as provas num "preço justo" ponderado:
+- o histórico do próprio produto (vale mais quanto mais leituras tiver);
+- o mesmo modelo noutras lojas e o mesmo EAN noutra loja;
+- o preço oficial da Apple;
+- as outras versões do mesmo produto (valem pouco);
+- o preço riscado / PVPr da loja, que vale pouco, porque muitas vezes é inventado. Se o histórico mostra que o produto já se vendeu perto desse preço, o desconto é real e o riscado passa a valer muito. Se nunca lá esteve, é marcado como **falso desconto** e a nota desce.
+
+A nota sobe com o desconto face ao preço justo, quando várias fontes concordam, quando é o **mínimo de sempre**, quando é a loja mais barata e com a poupança em euros. O resumo de promoções vem **ordenado pela nota**, com a razão principal de cada uma.
+
+Regras práticas:
+- uma promoção com nota abaixo de 35 não entra no resumo;
+- um "erro" que só se apoia no preço riscado, sem histórico nem outra loja a confirmar, desce a promoção (exceto a partir de -85%);
+- uma nota de 70 ou mais entra no resumo mesmo que nenhuma regra isolada tenha disparado.
+
+Os limites estão em `config.toml`: `pontuacao_minima_promocao`, `pontuacao_minima_erro_riscado` e `pontuacao_promocao_sem_regra`. O relatório também mostra a nota de cada desconto.
 
 ### Preço estável e avisos repetidos
 
@@ -62,6 +80,12 @@ Em vez de `procurar` pode usar `padrao`, uma expressão regular sobre o nome (us
 **Apple oficial (apple.com/pt)**: não é vigiada como loja; serve de preço de referência para os produtos Apple de todas as lojas. Capas, acessórios, recondicionados e Macs com chip antigo (M1–M4) não são comparados.
 
 **Tek4life**: Apple, consolas, periféricos, monitores, portáteis e headsets gaming, placas gráficas e desktops.
+
+**Darty** (antiga MediaMarkt Portugal): Apple (iPhone, iPad, MacBook, AirPods), PlayStation, consolas, acessórios PC gaming, ratos, teclados, headsets, monitores, portáteis e desktops gaming, cadeiras. Lida no browser (48 produtos de cada vez, com o PVPr).
+
+**LDLC Espanha** (envia para Portugal): ratos, teclados, headsets, monitores, placas gráficas, processadores, RAM, SSD, motherboards, fontes, MacBook, PS5 e comandos.
+
+**Amazon Espanha, tecnologia**: ratos, teclados e headsets gaming, monitores 240 Hz, placas gráficas, processadores, RAM DDR5, SSD NVMe, Apple, PlayStation e comandos. Só produtos **vendidos pela própria Amazon** (sem marketplace) e de marcas conhecidas. Corre no computador de casa (a Amazon bloqueia a cloud).
 
 **Excluídos**: jogos de Xbox e de Nintendo Switch (config `excluir_produtos`).
 
@@ -182,8 +206,8 @@ Em cada leitura fica guardada, por dia, a mediana, o mínimo e o máximo de cada
 Os limites e tamanhos vêm de `config.exemplo.toml`; o token nunca fica no código. O histórico de preços é guardado na cache do GitHub.
 
 **Onde corre**: os dois em conjunto.
-- **Computador de casa (quando ligado)**: todas as lojas — Worten, Radio Popular, Globaldata, Castro, Auchan, Tek4life, toda a moda, Tommy oficial e Amazon (`agendar.bat`).
-- **GitHub (24 h por dia)**: as lojas que não bloqueiam a cloud (Radio Popular, Globaldata, Castro, Auchan, Tek4life, Urban Project).
+- **Computador de casa (quando ligado)**: todas as lojas — Worten, Radio Popular, Globaldata, Castro, Auchan, Tek4life, Darty, LDLC, toda a moda, Tommy oficial e Amazon (roupa e tecnologia) (`agendar.bat`).
+- **GitHub (24 h por dia)**: as lojas que não bloqueiam a cloud (Radio Popular, Globaldata, Castro, Auchan, Tek4life, Darty, LDLC, Urban Project).
 - Cada lado envia os seus preços e avisos para o ramo `dados` (`casa.json` / `nuvem.json`) e junta os do outro antes de cada leitura: os avisos não se repetem e a comparação entre lojas usa tudo.
 
 ## Limitações

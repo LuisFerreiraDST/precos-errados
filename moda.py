@@ -228,7 +228,103 @@ class BloqueioAmazon(Exception):
     pass
 
 
+def _texto(fragmento: str) -> str:
+    import html as htmllib
+    return re.sub(r"\s+", " ", htmllib.unescape(re.sub(r"<[^>]+>", " ", fragmento))).strip()
+
+
+def cartoes_amazon(h: str) -> list[dict]:
+    """Lê os cartões de uma página de pesquisa da Amazon (HTML simples, sem browser)."""
+    cartoes = []
+    partes = h.split('data-component-type="s-search-result"')
+    for antes, bloco in zip(partes, partes[1:]):
+        asin = re.findall(r'data-asin="(\w+)"', antes[-600:])
+        if not asin:
+            continue
+        bloco = bloco.split('data-component-type="s-search-result"')[0][:60000]
+        titulo = re.search(r'data-cy="title-recipe"(.*?)(?:data-cy="(?!title)|$)', bloco, re.S)
+        nome = _texto("<x " + titulo.group(1).rsplit("<", 1)[0]) if titulo else ""
+        if not nome:
+            m = re.search(r'<h2[^>]*aria-label="([^"]*)"', bloco)
+            nome = _texto(m.group(1)) if m else ""
+        preco = re.search(r'<span class="a-price"[^>]*>\s*<span class="a-offscreen">([^<]+)<', bloco)
+        riscado = re.search(r'a-text-price"[^>]*data-a-strike="true"[^>]*>\s*<span class="a-offscreen">([^<]+)<', bloco)
+        patrocinado = "puis-sponsored-label" in bloco or "AdHolder" in antes[-600:]
+        cartoes.append({
+            "asin": asin[-1],
+            "nome": nome,
+            "preco": preco.group(1) if preco else None,
+            "riscado": riscado.group(1) if riscado else None,
+            "patrocinado": patrocinado,
+        })
+    return cartoes
+
+
+def _amazon_por_http(url: str, max_paginas: int, pausa: float) -> Iterator[list[dict]] | None:
+    """Pede as páginas de pesquisa com um pedido HTTP normal. Devolve None se a
+    primeira página vier bloqueada (aí tenta-se o browser; nunca se insiste)."""
+    s = requests.Session()
+    s.headers.update({
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+        "Accept-Language": "pt-PT,pt;q=0.9,es;q=0.8",
+    })
+    paginas = []
+    for n in range(1, max_paginas + 1):
+        try:
+            r = s.get(url if n == 1 else _com_parametro(url, page=n), timeout=30)
+        except requests.RequestException:
+            break
+        bloqueado = r.status_code in (429, 503) or "validateCaptcha" in r.text or "captcha" in r.text[:20000].lower()
+        if bloqueado:
+            if n == 1:
+                return None
+            break
+        cartoes = cartoes_amazon(r.text)
+        if not cartoes:
+            break
+        paginas.append(cartoes)
+        time.sleep(pausa * 3 + random.uniform(1, 4))
+    return paginas
+
+
+def _produtos_amazon(cartoes: list[dict], url: str, vistos: set[str]) -> Iterator[Produto]:
+    moda = "i=fashion" in url
+    for c in cartoes:
+        if not c["asin"] or c["asin"] in vistos or not c["preco"] or c.get("patrocinado"):
+            continue
+        vistos.add(c["asin"])
+        try:
+            preco = _num(c["preco"])
+        except ValueError:
+            continue
+        ref = None
+        if c["riscado"]:
+            try:
+                ref = _num(c["riscado"])
+            except ValueError:
+                pass
+        yield Produto(
+            loja="amazon",
+            genero=genero_pelo_nome(c["nome"] or "") if moda else None,
+            url=f"https://www.amazon.es/dp/{c['asin']}",
+            nome=c["nome"] or "",
+            preco=preco,
+            preco_referencia=ref if ref and ref > preco else None,
+            nota="Tamanhos não verificados: confirme se há o seu." if moda else None,
+        )
+
+
 def listar_amazon(nav, url: str, max_paginas: int, pausa: float) -> Iterator[Produto]:
+    vistos: set[str] = set()
+    paginas = _amazon_por_http(url, max_paginas, pausa)
+    if paginas is not None:
+        for cartoes in paginas:
+            yield from _produtos_amazon(cartoes, url, vistos)
+        return
+    yield from _listar_amazon_browser(nav, url, max_paginas, pausa)
+
+
+def _listar_amazon_browser(nav, url: str, max_paginas: int, pausa: float) -> Iterator[Produto]:
     p = nav.pagina
     vistos: set[str] = set()
     for n in range(1, max_paginas + 1):
@@ -248,31 +344,9 @@ def listar_amazon(nav, url: str, max_paginas: int, pausa: float) -> Iterator[Pro
                     f"a pesquisa veio sem resultados ('{p.title()}'); provavelmente um bloqueio temporário."
                 )
             return
-        novos = 0
-        for c in p.evaluate(_JS_AMAZON):
-            if not c["asin"] or c["asin"] in vistos or not c["preco"]:
-                continue
-            vistos.add(c["asin"])
-            novos += 1
-            try:
-                preco = _num(c["preco"])
-            except ValueError:
-                continue
-            ref = None
-            if c["riscado"]:
-                try:
-                    ref = _num(c["riscado"])
-                except ValueError:
-                    pass
-            yield Produto(
-                loja="amazon",
-                genero=genero_pelo_nome(c["nome"] or ""),
-                url=f"https://www.amazon.es/dp/{c['asin']}",
-                nome=c["nome"] or "",
-                preco=preco,
-                preco_referencia=ref if ref and ref > preco else None,
-                nota="Tamanhos não verificados: confirme se há o seu.",
-            )
+        antes = len(vistos)
+        yield from _produtos_amazon(p.evaluate(_JS_AMAZON), url, vistos)
+        novos = len(vistos) - antes
         if novos == 0:
             return
         # A Amazon é sensível a pedidos seguidos: pausa maior

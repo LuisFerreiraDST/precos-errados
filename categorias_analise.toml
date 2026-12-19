@@ -394,3 +394,154 @@ max_paginas = 10
 nome = "Tech - Tek4life - Portáteis"
 url = "https://www.tek4life.pt/collections/portateis"
 max_paginas = 8
+
+# ------------------------------------------------- Darty (antiga MediaMarkt PT)
+# Shopify com a listagem da Algolia: lida no browser, 48 produtos por vez
+# (max_paginas = quantas vezes carrega mais).
+[[categoria]]
+nome = "Darty - Apple - iPhone"
+url = "https://www.darty.pt/collections/iphones"
+max_paginas = 4
+
+[[categoria]]
+nome = "Darty - Apple - iPad"
+url = "https://www.darty.pt/collections/ipads"
+max_paginas = 3
+
+[[categoria]]
+nome = "Darty - Apple - MacBook"
+url = "https://www.darty.pt/collections/macbooks"
+max_paginas = 3
+
+[[categoria]]
+nome = "Darty - Apple - AirPods"
+url = "https://www.darty.pt/collections/airpods"
+max_paginas = 2
+
+[[categoria]]
+nome = "Darty - PlayStation"
+url = "https://www.darty.pt/collections/playstation"
+max_paginas = 5
+
+[[categoria]]
+nome = "Darty - Consolas"
+url = "https://www.darty.pt/collections/consolas"
+max_paginas = 3
+
+[[categoria]]
+nome = "Darty - Acessórios PC gaming"
+url = "https://www.darty.pt/collections/acessorios-pc-gaming"
+max_paginas = 5
+
+[[categoria]]
+nome = "Darty - Ratos gaming"
+url = "https://www.darty.pt/collections/ratos-gaming"
+max_paginas = 3
+
+[[categoria]]
+nome = "Darty - Teclados gaming"
+url = "https://www.darty.pt/collections/teclados-gaming"
+max_paginas = 3
+
+[[categoria]]
+nome = "Darty - Headsets gaming"
+url = "https://www.darty.pt/collections/headsets-gaming"
+max_paginas = 3
+
+[[categoria]]
+nome = "Darty - Monitores gaming"
+url = "https://www.darty.pt/collections/monitores-gaming"
+max_paginas = 4
+
+[[categoria]]
+nome = "Darty - Portáteis gaming"
+url = "https://www.darty.pt/collections/portateis-gaming"
+max_paginas = 4
+
+[[categoria]]
+nome = "Darty - Desktops gaming"
+url = "https://www.darty.pt/collections/desktops-gaming"
+max_paginas = 3
+
+[[categoria]]
+nome = "Darty - Cadeiras gaming"
+url = "https://www.darty.pt/collections/cadeiras-para-gamers"
+max_paginas = 2
+
+# ------------------------------------------------------------- LDLC Espanha
+# Envia para Portugal. 48 por página: a 1.ª sem browser, as seguintes no browser.
+[[categoria]]
+nome = "LDLC ES - Ratos gaming"
+url = "https://www.ldlc.com/es-es/informatica/perifericos-pc/raton-gamer/c4600/"
+max_paginas = 3
+
+[[categoria]]
+nome = "LDLC ES - Teclados"
+url = "https://www.ldlc.com/es-es/informatica/perifericos-pc/teclado-pc/c4606/"
+max_paginas = 3
+
+[[categoria]]
+nome = "LDLC ES - Headsets gaming"
+url = "https://www.ldlc.com/es-es/informatica/perifericos-pc/microcasco-gamer/c4598/"
+max_paginas = 3
+
+[[categoria]]
+nome = "LDLC ES - Monitores"
+url = "https://www.ldlc.com/es-es/informatica/perifericos-pc/pantalla-pc/c4623/"
+max_paginas = 5
+
+[[categoria]]
+nome = "LDLC ES - Placas gráficas"
+url = "https://www.ldlc.com/es-es/informatica/piezas-de-informatica/tarjeta-grafica/c4684/"
+max_paginas = 5
+
+[[categoria]]
+nome = "LDLC ES - Processadores"
+url = "https://www.ldlc.com/es-es/informatica/piezas-de-informatica/procesador/c4300/"
+max_paginas = 3
+
+[[categoria]]
+nome = "LDLC ES - Memória RAM"
+url = "https://www.ldlc.com/es-es/informatica/piezas-de-informatica/memoria-pc/c4703/"
+max_paginas = 4
+
+[[categoria]]
+nome = "LDLC ES - SSD"
+url = "https://www.ldlc.com/es-es/informatica/piezas-de-informatica/disco-ssd/c4698/"
+max_paginas = 4
+
+[[categoria]]
+nome = "LDLC ES - Motherboards"
+url = "https://www.ldlc.com/es-es/informatica/piezas-de-informatica/placa-base/c4293/"
+max_paginas = 4
+
+[[categoria]]
+nome = "LDLC ES - Fontes"
+url = "https://www.ldlc.com/es-es/informatica/piezas-de-informatica/fuente-de-alimentacion/c4289/"
+max_paginas = 2
+
+[[categoria]]
+nome = "LDLC ES - MacBook"
+url = "https://www.ldlc.com/es-es/informatica/ordenador-portatil/macbook/c4266/"
+max_paginas = 2
+
+[[categoria]]
+nome = "LDLC ES - Consolas PS5"
+url = "https://www.ldlc.com/es-es/juegos-y-ocio/consola/consola-ps5/c7865/"
+max_paginas = 1
+
+[[categoria]]
+nome = "LDLC ES - Comandos"
+url = "https://www.ldlc.com/es-es/juegos-y-ocio/accesorios-para-consolas-y-pc/joypad/c4435/"
+max_paginas = 2
+
+[[categoria]]
+nome = "Darty - Tech - Smartphones"
+url = "https://www.darty.pt/collections/smartphones"
+max_paginas = 3
+
+[[categoria]]
+nome = "Darty - Tech - Portáteis"
+url = "https://www.darty.pt/collections/portateis"
+max_paginas = 3
+

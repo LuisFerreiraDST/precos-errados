@@ -298,6 +298,226 @@ max_paginas = 10
 # variante. Na Tommy e na Amazon a listagem não mostra tamanhos: o aviso diz para
 # confirmar. preco_minimo baixa o mínimo para apanhar t-shirts, bonés, etc.
 
+# ------------------------------------------------- Darty (antiga MediaMarkt PT)
+# Shopify com a listagem da Algolia: lida no browser, 48 produtos por vez
+# (max_paginas = quantas vezes carrega mais).
+[[categoria]]
+nome = "Darty - Apple - iPhone"
+url = "https://www.darty.pt/collections/iphones"
+max_paginas = 4
+
+[[categoria]]
+nome = "Darty - Apple - iPad"
+url = "https://www.darty.pt/collections/ipads"
+max_paginas = 3
+
+[[categoria]]
+nome = "Darty - Apple - MacBook"
+url = "https://www.darty.pt/collections/macbooks"
+max_paginas = 3
+
+[[categoria]]
+nome = "Darty - Apple - AirPods"
+url = "https://www.darty.pt/collections/airpods"
+max_paginas = 2
+
+[[categoria]]
+nome = "Darty - PlayStation"
+url = "https://www.darty.pt/collections/playstation"
+max_paginas = 5
+
+[[categoria]]
+nome = "Darty - Consolas"
+url = "https://www.darty.pt/collections/consolas"
+max_paginas = 3
+
+[[categoria]]
+nome = "Darty - Acessórios PC gaming"
+url = "https://www.darty.pt/collections/acessorios-pc-gaming"
+max_paginas = 5
+
+[[categoria]]
+nome = "Darty - Ratos gaming"
+url = "https://www.darty.pt/collections/ratos-gaming"
+max_paginas = 3
+
+[[categoria]]
+nome = "Darty - Teclados gaming"
+url = "https://www.darty.pt/collections/teclados-gaming"
+max_paginas = 3
+
+[[categoria]]
+nome = "Darty - Headsets gaming"
+url = "https://www.darty.pt/collections/headsets-gaming"
+max_paginas = 3
+
+[[categoria]]
+nome = "Darty - Monitores gaming"
+url = "https://www.darty.pt/collections/monitores-gaming"
+max_paginas = 4
+
+[[categoria]]
+nome = "Darty - Portáteis gaming"
+url = "https://www.darty.pt/collections/portateis-gaming"
+max_paginas = 4
+
+[[categoria]]
+nome = "Darty - Desktops gaming"
+url = "https://www.darty.pt/collections/desktops-gaming"
+max_paginas = 3
+
+[[categoria]]
+nome = "Darty - Cadeiras gaming"
+url = "https://www.darty.pt/collections/cadeiras-para-gamers"
+max_paginas = 2
+
+# ------------------------------------------------------------- LDLC Espanha
+# Envia para Portugal. 48 por página: a 1.ª sem browser, as seguintes no browser.
+[[categoria]]
+nome = "LDLC ES - Ratos gaming"
+url = "https://www.ldlc.com/es-es/informatica/perifericos-pc/raton-gamer/c4600/"
+max_paginas = 3
+
+[[categoria]]
+nome = "LDLC ES - Teclados"
+url = "https://www.ldlc.com/es-es/informatica/perifericos-pc/teclado-pc/c4606/"
+max_paginas = 3
+
+[[categoria]]
+nome = "LDLC ES - Headsets gaming"
+url = "https://www.ldlc.com/es-es/informatica/perifericos-pc/microcasco-gamer/c4598/"
+max_paginas = 3
+
+[[categoria]]
+nome = "LDLC ES - Monitores"
+url = "https://www.ldlc.com/es-es/informatica/perifericos-pc/pantalla-pc/c4623/"
+max_paginas = 5
+
+[[categoria]]
+nome = "LDLC ES - Placas gráficas"
+url = "https://www.ldlc.com/es-es/informatica/piezas-de-informatica/tarjeta-grafica/c4684/"
+max_paginas = 5
+
+[[categoria]]
+nome = "LDLC ES - Processadores"
+url = "https://www.ldlc.com/es-es/informatica/piezas-de-informatica/procesador/c4300/"
+max_paginas = 3
+
+[[categoria]]
+nome = "LDLC ES - Memória RAM"
+url = "https://www.ldlc.com/es-es/informatica/piezas-de-informatica/memoria-pc/c4703/"
+max_paginas = 4
+
+[[categoria]]
+nome = "LDLC ES - SSD"
+url = "https://www.ldlc.com/es-es/informatica/piezas-de-informatica/disco-ssd/c4698/"
+max_paginas = 4
+
+[[categoria]]
+nome = "LDLC ES - Motherboards"
+url = "https://www.ldlc.com/es-es/informatica/piezas-de-informatica/placa-base/c4293/"
+max_paginas = 4
+
+[[categoria]]
+nome = "LDLC ES - Fontes"
+url = "https://www.ldlc.com/es-es/informatica/piezas-de-informatica/fuente-de-alimentacion/c4289/"
+max_paginas = 2
+
+[[categoria]]
+nome = "LDLC ES - MacBook"
+url = "https://www.ldlc.com/es-es/informatica/ordenador-portatil/macbook/c4266/"
+max_paginas = 2
+
+[[categoria]]
+nome = "LDLC ES - Consolas PS5"
+url = "https://www.ldlc.com/es-es/juegos-y-ocio/consola/consola-ps5/c7865/"
+max_paginas = 1
+
+[[categoria]]
+nome = "LDLC ES - Comandos"
+url = "https://www.ldlc.com/es-es/juegos-y-ocio/accesorios-para-consolas-y-pc/joypad/c4435/"
+max_paginas = 2
+
+# -------------------------------------------------- Amazon Espanha: tecnologia
+# Só produtos vendidos pela própria Amazon (p_6 = A1AT7YVPFBWXBL), sem marketplace.
+# A Amazon bloqueia a cloud: estas categorias correm no computador de casa.
+[[categoria]]
+nome = "Amazon ES Tech - Ratos gaming"
+url = "https://www.amazon.es/s?k=raton+gaming&i=computers&rh=p_6%3AA1AT7YVPFBWXBL"
+filtro = "logitech|razer|steelseries|hyperx|corsair|zowie|asus|glorious|pulsar|lamzu|vaxee|endgame|roccat|turtle"
+max_paginas = 3
+preco_minimo = 15
+
+[[categoria]]
+nome = "Amazon ES Tech - Teclados gaming"
+url = "https://www.amazon.es/s?k=teclado+gaming&i=computers&rh=p_6%3AA1AT7YVPFBWXBL"
+filtro = "logitech|razer|steelseries|hyperx|corsair|asus|wooting|ducky|keychron|roccat|cherry"
+max_paginas = 3
+preco_minimo = 15
+
+[[categoria]]
+nome = "Amazon ES Tech - Headsets gaming"
+url = "https://www.amazon.es/s?k=auriculares+gaming&i=computers&rh=p_6%3AA1AT7YVPFBWXBL"
+filtro = "logitech|razer|steelseries|hyperx|corsair|asus|sony|audeze|turtle|beyerdynamic|astro|jbl"
+max_paginas = 3
+preco_minimo = 15
+
+[[categoria]]
+nome = "Amazon ES Tech - Monitores gaming"
+url = "https://www.amazon.es/s?k=monitor+gaming+240hz&i=computers&rh=p_6%3AA1AT7YVPFBWXBL"
+filtro = "asus|benq|zowie|aoc|lg|samsung|msi|alienware|dell|gigabyte|acer|philips"
+max_paginas = 3
+preco_minimo = 15
+
+[[categoria]]
+nome = "Amazon ES Tech - Placas gráficas"
+url = "https://www.amazon.es/s?k=tarjeta+grafica&i=computers&rh=p_6%3AA1AT7YVPFBWXBL"
+filtro = 'rtx|radeon|rx\s?\d'
+max_paginas = 3
+preco_minimo = 15
+
+[[categoria]]
+nome = "Amazon ES Tech - Processadores"
+url = "https://www.amazon.es/s?k=procesador+ryzen+intel&i=computers&rh=p_6%3AA1AT7YVPFBWXBL"
+filtro = "ryzen|core|intel"
+max_paginas = 3
+preco_minimo = 15
+
+[[categoria]]
+nome = "Amazon ES Tech - Memória RAM"
+url = "https://www.amazon.es/s?k=memoria+ram+ddr5&i=computers&rh=p_6%3AA1AT7YVPFBWXBL"
+filtro = "ddr5|ddr4"
+max_paginas = 3
+preco_minimo = 15
+
+[[categoria]]
+nome = "Amazon ES Tech - SSD NVMe"
+url = "https://www.amazon.es/s?k=ssd+nvme&i=computers&rh=p_6%3AA1AT7YVPFBWXBL"
+filtro = "nvme|ssd"
+max_paginas = 3
+preco_minimo = 15
+
+[[categoria]]
+nome = "Amazon ES Tech - Apple"
+url = "https://www.amazon.es/s?k=apple&i=electronics&rh=p_6%3AA1AT7YVPFBWXBL"
+filtro = 'apple|iphone|ipad|macbook|airpods|imac|mac\s'
+max_paginas = 3
+preco_minimo = 15
+
+[[categoria]]
+nome = "Amazon ES Tech - PlayStation"
+url = "https://www.amazon.es/s?k=playstation+5&i=videogames&rh=p_6%3AA1AT7YVPFBWXBL"
+filtro = "ps5|playstation|dualsense"
+max_paginas = 3
+preco_minimo = 15
+
+[[categoria]]
+nome = "Amazon ES Tech - Comandos"
+url = "https://www.amazon.es/s?k=mando+pc&i=videogames&rh=p_6%3AA1AT7YVPFBWXBL"
+filtro = "dualsense|xbox|8bitdo|razer|scuf|gamesir|nacon|pdp|logitech"
+max_paginas = 3
+preco_minimo = 15
+
 # ---------------------------------------------------------------- Urban Project
 [[categoria]]
 nome = "Moda - Urban Project - Tommy Hilfiger"

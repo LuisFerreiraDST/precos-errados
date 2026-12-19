@@ -5,6 +5,7 @@ noutras lojas, preço riscado, outras versões, preço oficial Apple), calcula o
 mesmo produto está mais barato e gera uma página HTML que abre no browser."""
 import json
 import re
+
 import sqlite3
 import webbrowser
 from datetime import date
@@ -16,8 +17,10 @@ from apple import modelo_apple, precos_oficiais  # noqa: E402
 from modelos import chave_modelo  # noqa: E402
 from monitor import chave_grupo  # noqa: E402
 from lojas import Produto  # noqa: E402
+from deteccao import pontuar  # noqa: E402
 
-LOJAS = {"worten": "Worten", "radiopopular": "Radio Popular", "globaldata": "Globaldata", "castro": "Castro", "auchan": "Auchan", "tek4life": "Tek4life"}
+LOJAS = {"worten": "Worten", "radiopopular": "Radio Popular", "globaldata": "Globaldata", "castro": "Castro", "auchan": "Auchan",
+         "tek4life": "Tek4life", "darty": "Darty", "ldlc": "LDLC Espanha"}
 MODELO_HTML = Path(__file__).resolve().parent / "relatorio_modelo.html"
 ACESSORIO = re.compile(
     r"\b(capa|case|pel[ií]cula|vidro|protetor|protector|cabo|carregador|adaptador|suporte|base|bolsa|estojo|skin|"
@@ -84,11 +87,11 @@ def analisar(db: sqlite3.Connection) -> dict:
         por_loja[LOJAS[p["loja"]]] += 1
     achados = []
 
-    def junta(p, metodo, normal, detalhe, comparados=None):
+    def junta(p, metodo, normal, detalhe, comparados=None, mm=None, oficial=None):
         desc = 1 - p["preco"] / normal
         achados.append(dict(loja=LOJAS[p["loja"]], nome=p["nome"], url=p["url"].split("#")[0], preco=round(p["preco"], 2), lido=p["lido"],
                             normal=round(normal, 2), desconto=round(desc, 3), metodo=metodo, detalhe=detalhe,
-                            comparados=comparados or []))
+                            comparados=comparados or [], _p=p, _mm=mm, _of=oficial))
 
     # 1) Mesmo modelo noutras lojas: código de modelo no nome + chave de modelos.py
     oficiais = precos_oficiais()
@@ -120,7 +123,8 @@ def analisar(db: sqlite3.Connection) -> dict:
             if p["preco"] <= ref * 0.70 and (p["url"], "loja") not in vistos:
                 vistos.add((p["url"], "loja"))
                 comp = [f"{LOJAS[l]}: {v:.2f} €" for l, v in sorted(outros.items(), key=lambda x: x[1])]
-                junta(p, "Mesmo modelo noutras lojas", ref, f"modelo {chave.split(':')[-1].upper()}", comp)
+                junta(p, "Mesmo modelo noutras lojas", ref, f"modelo {chave.split(':')[-1].upper()}", comp,
+                      mm=list(outros.items()))
 
     # Diferenças entre lojas (informativo): mesmo modelo em 2+ lojas, maior distância entre a mais barata e a mais cara
     diferencas, ja = [], set()
@@ -175,18 +179,32 @@ def analisar(db: sqlite3.Connection) -> dict:
     for p in prods:
         m = modelo_apple(p["nome"], oficiais)
         if m and p["preco"] <= oficiais[m] * 0.70:
-            junta(p, "Apple abaixo do preço oficial", oficiais[m], f"{m}, desde {oficiais[m]:.0f} € na apple.com/pt")
+            junta(p, "Apple abaixo do preço oficial", oficiais[m], f"{m}, desde {oficiais[m]:.0f} € na apple.com/pt",
+                  oficial=(m, oficiais[m]))
 
     # Um produto pode aparecer em vários métodos: fica o maior desconto, com os métodos todos
     por_url = {}
     for a in achados:
         k = a["url"]
-        if k not in por_url or a["desconto"] > por_url[k]["desconto"]:
-            metodos = set(por_url[k]["metodos"]) if k in por_url else set()
+        antigo = por_url.get(k)
+        if antigo is None or a["desconto"] > antigo["desconto"]:
+            metodos = set(antigo["metodos"]) if antigo else set()
             por_url[k] = {**a, "metodos": sorted(metodos | {a["metodo"]})}
+            if antigo:
+                por_url[k]["_mm"] = a["_mm"] or antigo["_mm"]
+                por_url[k]["_of"] = a["_of"] or antigo["_of"]
         else:
-            por_url[k]["metodos"] = sorted(set(por_url[k]["metodos"]) | {a["metodo"]})
-    lista = sorted(por_url.values(), key=lambda a: (-len(a["metodos"]), -a["desconto"]))
+            antigo["metodos"] = sorted(set(antigo["metodos"]) | {a["metodo"]})
+            antigo["_mm"] = antigo["_mm"] or a["_mm"]
+            antigo["_of"] = antigo["_of"] or a["_of"]
+    # Nota 0-100 de cada achado (a mesma do monitor): junta histórico, outras lojas,
+    # preço oficial e preço riscado, e baixa os "falsos descontos"
+    for a in por_url.values():
+        p = a.pop("_p")
+        prod = Produto(p["loja"], p["url"], p["nome"], p["preco"], preco_referencia=p["ref"])
+        nota, razoes, _ = pontuar(prod, hist.get(p["url"], [])[:-1], mesmo_modelo=a.pop("_mm"), oficial=a.pop("_of"))
+        a["nota"], a["razoes"] = nota, razoes
+    lista = sorted(por_url.values(), key=lambda a: (-a["nota"], -a["desconto"]))
     res = dict(
         produtos=len(prods), por_loja=dict(sorted(por_loja.items(), key=lambda x: -x[1])),
         grupos_multiloja=sum(1 for g in grupos.values() if len({p["loja"] for p in g}) >= 2),
@@ -211,7 +229,7 @@ def resumo_telegram(res: dict, link: str | None) -> str:
     if conf:
         linhas.append("\nDestaques:")
         for a in conf:
-            linhas.append(f"• -{a['desconto']:.0%} {a['nome'][:60]} — {a['loja']} {a['preco']:.2f} € (normal {a['normal']:.2f} €)")
+            linhas.append(f"• {a['nota']}/100 -{a['desconto']:.0%} {a['nome'][:60]} — {a['loja']} {a['preco']:.2f} € (normal {a['normal']:.2f} €)")
     if res["diferencas"]:
         d = res["diferencas"][0]
         linhas.append(f"\nMaior diferença entre lojas: {d['nome'][:50]} — {d['lojas'][0]['loja']} {d['lojas'][0]['preco']:.2f} € vs "

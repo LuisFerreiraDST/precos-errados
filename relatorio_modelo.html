@@ -74,7 +74,7 @@ ul{margin:0;padding-left:20px}li{margin-bottom:6px}
 </div></section>
 
 <section class="band" style="background:var(--soft)"><div class="wrap">
-  <h2>Todos os descontos fora do normal</h2>
+  <h2>Todos os descontos fora do normal (melhor nota primeiro)</h2>
   <p class="note">Desconto de 50% ou mais face ao preço riscado, 40% abaixo das outras versões, 30% abaixo de outras 2 lojas ou do preço oficial Apple. Ordenado do maior para o menor.</p>
   <div class="scroll"><table class="stack"><thead><tr><th>Produto</th><th>Loja</th><th class="n">Agora</th><th class="n">Normal</th><th class="n">Desconto</th><th>Método</th></tr></thead><tbody id="todos"></tbody></table></div>
 </div></section>
@@ -135,7 +135,7 @@ const conf=nao.filter(a=>a.metodos.some(m=>m!=='Desconto face ao preço riscado'
 const porque=a=>a.comparados.length?esc(a.comparados.join(' · ')):esc(a.detalhe);
 document.getElementById('top3').innerHTML=conf.map(a=>`<tr><td data-l="Produto">${lnk(a)}</td><td data-l="Loja">${esc(a.loja)}</td><td class="n" data-l="Agora"><b>${eur(a.preco)}</b></td><td class="n" data-l="Normal">${eur(a.normal)}</td><td class="n" data-l="Desconto">${pc(a.desconto)}</td><td data-l="Porquê">${porque(a)}</td></tr>`).join('');
 const tags=a=>a.metodos.map(m=>`<span class="tag${m.startsWith('Mesmo')||m.startsWith('Apple')?' k':''}">${esc(m)}</span>`).join('');
-document.getElementById('todos').innerHTML=nao.slice().sort((a,b)=>b.desconto-a.desconto).map(a=>`<tr><td data-l="Produto">${lnk(a)}</td><td data-l="Loja">${esc(a.loja)}</td><td class="n" data-l="Agora">${eur(a.preco)}${a.lido?`<br><span class="note">lido ${esc(a.lido)}</span>`:''}</td><td class="n" data-l="Normal">${eur(a.normal)}</td><td class="n" data-l="Desconto">${pc(a.desconto)}</td><td data-l="Método">${tags(a)}</td></tr>`).join('');
+document.getElementById('todos').innerHTML=nao.slice().sort((a,b)=>(b.nota||0)-(a.nota||0)||b.desconto-a.desconto).map(a=>`<tr><td data-l="Produto">${lnk(a)}</td><td data-l="Loja">${esc(a.loja)}</td><td class="n" data-l="Agora">${eur(a.preco)}${a.lido?`<br><span class="note">lido ${esc(a.lido)}</span>`:''}</td><td class="n" data-l="Normal">${eur(a.normal)}</td><td class="n" data-l="Desconto">${pc(a.desconto)}</td><td data-l="Método">${tags(a)}${a.nota!=null?`<br><span class="note" title="${esc((a.razoes||[]).join(' · '))}">nota ${a.nota}/100${a.razoes&&a.razoes.length?' · '+esc(a.razoes[0]):''}</span>`:''}</td></tr>`).join('');
 document.getElementById('difnota').textContent=`${D.n_diferencas} produtos estão em pelo menos duas lojas com 10% ou mais de diferença. Aqui os ${D.diferencas.length} maiores.`;
 document.getElementById('difs').innerHTML=D.diferencas.map(d=>{const a=d.lojas[0],b=d.lojas[d.lojas.length-1];return `<tr><td data-l="Produto"><a href="${esc(a.url)}">${esc(curto(d.nome))}</a></td><td data-l="Mais barato"><b>${esc(a.loja)}</b> ${eur(a.preco)}${a.lido?`<br><span class="note">lido ${esc(a.lido)}</span>`:''}</td><td data-l="Mais caro">${esc(b.loja)} ${eur(b.preco)}${b.lido?`<br><span class="note">lido ${esc(b.lido)}</span>`:''}</td><td class="n" data-l="Poupa">${pc(d.diferenca)}</td></tr>`}).join('');
 const L=Object.entries(D.por_loja), lm=Math.max(...L.map(x=>x[1]));

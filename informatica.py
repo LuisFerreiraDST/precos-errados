@@ -30,7 +30,7 @@ def _sessao() -> requests.Session:
 
 
 # ------------------------------------------------------------------------- Globaldata
-def produtos_globaldata(h: str) -> list[Produto]:
+def produtos_globaldata(h: str, loja: str = "globaldata") -> list[Produto]:
     produtos = []
     for item in _json_ld(h):
         if item.get("@type") != "ItemList":
@@ -44,7 +44,7 @@ def produtos_globaldata(h: str) -> list[Produto]:
                 continue
             produtos.append(
                 Produto(
-                    loja="globaldata",
+                    loja=loja,
                     url=p["url"].split("?")[0],
                     nome=htmllib.unescape(p.get("name", "")).strip(),
                     preco=float(oferta["price"]),
@@ -70,6 +70,69 @@ def listar_globaldata(url: str, max_paginas: int, pausa: float) -> Iterator[Prod
             vistos.add(p.url)
             yield p
         time.sleep(pausa + random.uniform(0, 1))
+
+
+# ------------------------------------------------------------------------ LDLC España
+_JS_LDLC = r"""
+() => [...document.querySelectorAll('li.pdt-item')].map(li => {
+  const a = li.querySelector('h3 a');
+  const p = li.querySelector('.basket .price .price') || li.querySelector('.basket .price');
+  return {
+    url: a ? a.getAttribute('href') : null,
+    nome: a ? a.textContent.trim() : '',
+    preco: p ? p.textContent.replace(/\s+/g, '') : '',
+    esgotado: /agotado|sin stock|no disponible/i.test((li.querySelector('.stocks') || {}).textContent || ''),
+  };
+})
+"""
+
+
+def listar_ldlc(nav, url: str, max_paginas: int, pausa: float) -> Iterator[Produto]:
+    """LDLC (envia para Portugal), 48 produtos por página. A 1.ª página traz um
+    JSON-LD ItemList igual ao da Globaldata; nas seguintes (.../paginaN/) os
+    preços só aparecem no browser."""
+    s = _sessao()
+    s.headers["Accept-Language"] = "es-ES,es;q=0.9"
+    base = url.split("?")[0].rstrip("/") + "/"
+    r = _get(s, url)
+    if r.status_code >= 400:
+        print(f"  [ldlc] {r.url} -> HTTP {r.status_code}")
+        return
+    vistos: set[str] = set()
+    for p in produtos_globaldata(r.text, "ldlc"):
+        vistos.add(p.url)
+        yield p
+    if not vistos or nav is None:
+        return
+    from listagens import abrir
+    for n in range(2, max_paginas + 1):
+        time.sleep(pausa + random.uniform(0, 1))
+        resp = abrir(nav.pagina, f"{base}pagina{n}/")
+        if resp and resp.status >= 400:
+            return
+        try:
+            nav.pagina.wait_for_function(
+                "() => [...document.querySelectorAll('li.pdt-item .basket .price')].some(e => e.textContent.trim())",
+                timeout=20000,
+            )
+        except Exception:
+            return
+        novos = 0
+        for c in nav.pagina.evaluate(_JS_LDLC):
+            if not c["url"] or not c["preco"]:
+                continue
+            u = urljoin("https://www.ldlc.com", c["url"]).split("?")[0]
+            if u in vistos:
+                continue
+            try:
+                preco = _num(c["preco"].replace("€", ",").rstrip(","))
+            except ValueError:
+                continue
+            vistos.add(u)
+            novos += 1
+            yield Produto(loja="ldlc", url=u, nome=htmllib.unescape(c["nome"]), preco=preco, disponivel=not c["esgotado"])
+        if novos == 0:
+            return
 
 
 # ----------------------------------------------------------------- Castro Electrónica

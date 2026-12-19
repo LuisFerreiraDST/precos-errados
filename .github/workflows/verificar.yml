@@ -63,7 +63,7 @@ jobs:
           while [ $SECONDS -lt $fim ]; do
             inicio=$SECONDS
             echo "::group::Eletrónica (volta $volta)"
-            python monitor.py varrer "radio popular" globaldata castro auchan tek4life || true
+            python monitor.py varrer "radio popular" globaldata castro auchan tek4life darty "ldlc es" || true
             echo "::endgroup::"
             if [ $((volta % 3)) -eq 0 ]; then
               echo "::group::Moda - Urban Project (volta $volta)"

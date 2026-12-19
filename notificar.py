@@ -11,7 +11,14 @@ NOMES_LOJA = {
     "worten": "Worten", "radiopopular": "Radio Popular", "fnac": "Fnac",
     "urbanproject": "Urban Project", "tommy": "Tommy Hilfiger (loja oficial)", "amazon": "Amazon Espanha",
     "globaldata": "Globaldata", "castro": "Castro Electrónica", "auchan": "Auchan", "tek4life": "Tek4life",
+    "darty": "Darty", "ldlc": "LDLC Espanha",
 }
+
+
+def _estrelas(n: int | None) -> str:
+    if n is None:
+        return ""
+    return "⭐" * max(1, min(5, round(n / 20))) + f" {n}/100"
 
 
 def formatar(a: Alerta) -> str:
@@ -37,6 +44,10 @@ def formatar(a: Alerta) -> str:
     if a.preco_normal:
         linhas.append(f"Normal: {a.preco_normal:.2f} € (-{a.desconto:.0%})")
     linhas.append(f"Motivo: {a.motivo}")
+    if a.pontuacao is not None:
+        linhas.append(f"Nota: {_estrelas(a.pontuacao)}")
+        for r in (a.razoes or [])[:4]:
+            linhas.append(f" • {r}")
     if p.nota:
         linhas.append(p.nota)
     linhas.append(p.url.split("#")[0])
@@ -102,17 +113,24 @@ def enviar_resumo(promocoes: list[Alerta], cfg: dict) -> None:
     """Promoções fortes: uma só mensagem no fim da leitura, maiores descontos primeiro."""
     if not promocoes:
         return
-    promocoes = sorted(promocoes, key=lambda a: a.desconto or 0, reverse=True)
+    # Ordenadas pela nota (junta todas as provas), não só pelo desconto
+    promocoes = sorted(promocoes, key=lambda a: (a.pontuacao or 0, a.desconto or 0), reverse=True)
     mostradas = promocoes[: cfg.get("max_promocoes_resumo", 25)]
     blocos = []
     for a in mostradas:
         p = a.produto
         tam = f" [{p.tamanho}]" if p.tamanho else ""
-        blocos.append(
-            f"-{a.desconto:.0%} {NOMES_LOJA.get(p.loja, p.loja)}: {p.nome[:70]}{tam}\n"
-            f"   {p.preco:.2f} € (normal {a.preco_normal:.2f} €)\n   {p.url.split('#')[0]}"
-        )
-    cabecalho = f"🔥 {len(promocoes)} promoções fortes"
+        normal = a.preco_justo or a.preco_normal
+        desc = 1 - p.preco / normal if normal else (a.desconto or 0)
+        linhas = [
+            f"{_estrelas(a.pontuacao)}  -{desc:.0%} {NOMES_LOJA.get(p.loja, p.loja)}: {p.nome[:70]}{tam}",
+            f"   {p.preco:.2f} € (justo ~{normal:.2f} €)",
+        ]
+        if a.razoes:
+            linhas.append("   " + a.razoes[0][:110])
+        linhas.append(f"   {p.url.split('#')[0]}")
+        blocos.append("\n".join(linhas))
+    cabecalho = f"🔥 {len(promocoes)} promoções fortes (melhor nota primeiro)"
     if len(promocoes) > len(mostradas):
         cabecalho += f" (as {len(mostradas)} maiores)"
     print(cabecalho)

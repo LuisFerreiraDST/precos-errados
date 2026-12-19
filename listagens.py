@@ -176,12 +176,75 @@ def listar_radiopopular(nav: Navegador, url: str, max_paginas: int, pausa: float
         )
 
 
+# ---------------------------------------------------------------------------- Darty
+# Darty Portugal (antiga MediaMarkt PT), em Shopify. A listagem vem da pesquisa da
+# Algolia e só aparece no browser; cada cartão traz preço e PVPr em atributos.
+_JS_DARTY = r"""
+() => [...document.querySelectorAll('div.prod-wdgt[data-id]')].map(d => {
+  const a = d.querySelector('a.prod-wdgt-title-lnk') || d.querySelector('a[data-product-price]');
+  if (!a) return null;
+  return {
+    url: a.getAttribute('href'),
+    nome: (d.querySelector('.prod-wdgt-title') || a).textContent.replace(/\s+/g, ' ').trim(),
+    preco: a.getAttribute('data-product-price'),
+    pvpr: a.getAttribute('data-product-pvpr'),
+    disponivel: !!d.querySelector('[data-available="IN_STOCK"]'),
+  };
+}).filter(Boolean)
+"""
+
+
+def listar_darty(nav: Navegador, url: str, max_paginas: int, pausa: float) -> Iterator[Produto]:
+    p = nav.pagina
+    resp = abrir(p, url)
+    if resp and resp.status >= 400:
+        print(f"  [darty] {url} -> HTTP {resp.status}")
+        return
+    try:
+        p.wait_for_selector("div.prod-wdgt[data-id] a[data-product-price]", timeout=25000)
+    except Exception:
+        return
+    # 48 produtos por vez; o botão "Carregar mais produtos" traz os seguintes
+    for _ in range(max_paginas - 1):
+        botao = p.locator("button.pagination-item")
+        if botao.count() == 0 or not botao.first.is_visible():
+            break
+        antes = p.locator("div.prod-wdgt[data-id]").count()
+        try:
+            botao.first.click(timeout=10000)
+            p.wait_for_function(f"() => document.querySelectorAll('div.prod-wdgt[data-id]').length > {antes}", timeout=20000)
+        except Exception:
+            break
+        p.wait_for_timeout(int((pausa / 2 + random.uniform(0.5, 1.5)) * 1000))
+
+    vistos: set[str] = set()
+    for c in p.evaluate(_JS_DARTY):
+        if not c["url"] or not c["preco"] or c["url"] in vistos:
+            continue
+        vistos.add(c["url"])
+        try:
+            preco = float(c["preco"])
+            ref = float(c["pvpr"]) if c.get("pvpr") else None
+        except ValueError:
+            continue
+        yield Produto(
+            loja="darty",
+            url=urljoin("https://www.darty.pt", c["url"].split("?")[0]),
+            nome=c["nome"],
+            preco=preco,
+            preco_referencia=ref if ref and ref > preco else None,
+            disponivel=c["disponivel"],
+        )
+
+
 def listar(nav: Navegador, url: str, max_paginas: int, pausa: float) -> Iterator[Produto]:
     host = urlparse(url).netloc
     if "worten" in host:
         yield from listar_worten(nav, url, max_paginas, pausa)
     elif "radiopopular" in host:
         yield from listar_radiopopular(nav, url, max_paginas, pausa)
+    elif "darty" in host:
+        yield from listar_darty(nav, url, max_paginas, pausa)
     elif "urbanprojectstore" in host:
         from moda import listar_urbanproject
         yield from listar_urbanproject(url, max_paginas, pausa)
@@ -191,6 +254,9 @@ def listar(nav: Navegador, url: str, max_paginas: int, pausa: float) -> Iterator
     elif "globaldata" in host:
         from informatica import listar_globaldata
         yield from listar_globaldata(url, max_paginas, pausa)
+    elif "ldlc.com" in host:
+        from informatica import listar_ldlc
+        yield from listar_ldlc(nav, url, max_paginas, pausa)
     elif "tek4life" in host:
         from informatica import listar_tek4life
         yield from listar_tek4life(url, max_paginas, pausa)

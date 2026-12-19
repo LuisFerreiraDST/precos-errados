@@ -49,6 +49,11 @@ CONFIG_PADRAO = {
     "promo_diferenca_irmaos": 0.35,
     "horas_entre_promocoes_repetidas": 720,  # a mesma promoção só volta a aparecer ao fim de 30 dias
     "max_promocoes_resumo": 25,
+    # Nota 0-100 de cada oportunidade (deteccao.pontuar): junta histórico, outras lojas,
+    # preço oficial e preço riscado, e deteta "falsos descontos"
+    "pontuacao_minima_promocao": 35,       # promoções abaixo disto não entram no resumo
+    "pontuacao_minima_erro_riscado": 60,   # "erro" só pelo riscado precisa disto, senão desce a promoção
+    "pontuacao_promocao_sem_regra": 70,    # nota muito alta entra no resumo mesmo sem regra
     # Preço oficial Apple (apple.com/pt) como referência para iPhone/iPad/Mac/Watch em todas as lojas
     "diferenca_oficial": 0.45,        # possível erro se >= 45% abaixo do "desde" oficial do modelo
     "promo_diferenca_oficial": 0.25,  # promoção forte se >= 25% abaixo
