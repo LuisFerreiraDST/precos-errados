@@ -12,6 +12,7 @@ NOMES_LOJA = {
     "urbanproject": "Urban Project", "tommy": "Tommy Hilfiger (loja oficial)", "amazon": "Amazon Espanha",
     "globaldata": "Globaldata", "castro": "Castro Electrónica", "auchan": "Auchan", "tek4life": "Tek4life",
     "darty": "Darty", "ldlc": "LDLC Espanha",
+    "pcdiga": "PCDiga", "pccomponentes": "PCComponentes", "chip7": "Chip7", "novoatalho": "Novo Atalho",
 }
 
 

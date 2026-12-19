@@ -518,6 +518,65 @@ filtro = "dualsense|xbox|8bitdo|razer|scuf|gamesir|nacon|pdp|logitech"
 max_paginas = 3
 preco_minimo = 15
 
+# ------------------------------------------- Tentativa a partir de casa (anti-bot)
+# Lojas que mostram um desafio anti-bot à cloud. O computador de casa tenta uma vez
+# com um browser normal; se aparecer o desafio, a loja é saltada (não se contorna).
+# Leitura genérica e experimental (tentativa.py). Correm com: varrer tentativa
+[[categoria]]
+nome = "Tentativa - PCDiga - Placas gráficas"
+url = "https://www.pcdiga.com/componentes/placas-graficas"
+max_paginas = 3
+
+[[categoria]]
+nome = "Tentativa - PCDiga - RTX 5080"
+url = "https://www.pcdiga.com/geforce-rtx-5080"
+max_paginas = 3
+
+[[categoria]]
+nome = "Tentativa - PCDiga - Componentes"
+url = "https://www.pcdiga.com/componentes"
+max_paginas = 3
+
+[[categoria]]
+nome = "Tentativa - PCComponentes - Placas gráficas"
+url = "https://www.pccomponentes.pt/placas-graficas"
+max_paginas = 3
+
+[[categoria]]
+nome = "Tentativa - PCComponentes - Placas gráficas NVIDIA"
+url = "https://www.pccomponentes.pt/placas-graficas-nvidia"
+max_paginas = 3
+
+[[categoria]]
+nome = "Tentativa - PCComponentes - Placas 1440p"
+url = "https://www.pccomponentes.pt/categorias/placas-graficas/gaming-1440p"
+max_paginas = 3
+
+[[categoria]]
+nome = "Tentativa - PCComponentes - Ratos"
+url = "https://www.pccomponentes.pt/categories/ratos"
+max_paginas = 3
+
+[[categoria]]
+nome = "Tentativa - Chip7 - Placas gráficas"
+url = "https://chip7.pt/componentes-hardware/placas-graficas"
+max_paginas = 3
+
+[[categoria]]
+nome = "Tentativa - Chip7 - Computadores gaming"
+url = "https://chip7.pt/computadores/gaming"
+max_paginas = 3
+
+[[categoria]]
+nome = "Tentativa - Novo Atalho - Gráficas AMD"
+url = "https://www.novoatalho.pt/gr%C3%A1ficas-amd"
+max_paginas = 3
+
+[[categoria]]
+nome = "Tentativa - Novo Atalho - Gráficas Intel"
+url = "https://www.novoatalho.pt/gr%C3%A1ficas-intel"
+max_paginas = 3
+
 # ---------------------------------------------------------------- Urban Project
 [[categoria]]
 nome = "Moda - Urban Project - Tommy Hilfiger"

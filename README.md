@@ -87,6 +87,8 @@ Os limites estão em `config.toml`: `pontuacao_minima_promocao`, `pontuacao_mini
 
 **Amazon Espanha, tecnologia**: ratos, teclados e headsets gaming, monitores 240 Hz, placas gráficas, processadores, RAM DDR5, SSD NVMe, Apple, PlayStation e comandos. Só produtos **vendidos pela própria Amazon** (sem marketplace) e de marcas conhecidas. Corre no computador de casa (a Amazon bloqueia a cloud).
 
+**Tentativa a partir de casa** (PCDiga, PCComponentes, Chip7, Novo Atalho): estas lojas mostram um desafio anti-bot à cloud. O computador de casa abre cada uma uma vez com um browser normal. Se aparecer o desafio, a loja é saltada até à leitura seguinte e fica escrito no registo (`monitor.log`); não se contorna. Se abrir, os produtos são lidos de forma genérica e os avisos pedem para confirmar o preço na página. As que funcionarem aparecem também na contagem por loja do relatório.
+
 **Excluídos**: jogos de Xbox e de Nintendo Switch (config `excluir_produtos`).
 
 **Castro Electrónica**: consolas e mesas gaming. É sobretudo uma loja de componentes e peças.
