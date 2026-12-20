@@ -17,7 +17,7 @@ from apple import modelo_apple, precos_oficiais  # noqa: E402
 from modelos import chave_modelo  # noqa: E402
 from monitor import chave_grupo  # noqa: E402
 from lojas import Produto  # noqa: E402
-from deteccao import pontuar  # noqa: E402
+from deteccao import _JOGO, pontuar  # noqa: E402
 
 LOJAS = {"worten": "Worten", "radiopopular": "Radio Popular", "globaldata": "Globaldata", "castro": "Castro", "auchan": "Auchan",
          "tek4life": "Tek4life", "darty": "Darty", "ldlc": "LDLC Espanha",
@@ -80,7 +80,8 @@ def analisar(db: sqlite3.Connection) -> dict:
             return datetime.fromisoformat(q).astimezone().strftime("%d/%m %H:%M")
         except ValueError:
             return ""
-    excluir = re.compile(r"^\s*jogos?\s+(?:para\s+)?(?:xbox|switch|nintendo)", re.I)  # jogos Xbox/Switch fora
+    from monitor import CONFIG_PADRAO
+    excluir = re.compile(CONFIG_PADRAO["excluir_produtos"], re.I)  # jogos Xbox/Switch fora
     prods = [dict(loja=l, url=u, nome=n or "", preco=pr, ref=ref, lido=hora(q)) for l, u, n, pr, ref, q in rows
              if pr and pr > 0 and not excluir.search(n or "")]
     por_loja = defaultdict(int)
@@ -160,7 +161,7 @@ def analisar(db: sqlite3.Connection) -> dict:
     for p in prods:
         if estavel(p):
             continue
-        if p["ref"] and p["ref"] > p["preco"] and p["ref"] >= 40 and p["preco"] <= p["ref"] * 0.50 and not ACESSORIO.search(p["nome"]):
+        if p["ref"] and p["ref"] > p["preco"] and p["ref"] >= 40 and p["preco"] <= p["ref"] * (0.25 if _JOGO.search(p["nome"]) else 0.50) and not ACESSORIO.search(p["nome"]):
             junta(p, "Desconto face ao preço riscado", p["ref"], "preço riscado / PVPR da loja")
 
     # 3) Versão muito abaixo das outras versões do mesmo produto na mesma loja

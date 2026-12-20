@@ -13,6 +13,7 @@ Comandos:
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import random
 import re
@@ -49,6 +50,7 @@ CONFIG_PADRAO = {
     "promo_diferenca_irmaos": 0.35,
     "horas_entre_promocoes_repetidas": 720,  # a mesma promoção só volta a aparecer ao fim de 30 dias
     "max_promocoes_resumo": 25,
+    "promo_desconto_referencia_jogos": 0.75,  # jogos: saldos de 50-60% são normais
     # Nota 0-100 de cada oportunidade (deteccao.pontuar): junta histórico, outras lojas,
     # preço oficial e preço riscado, e deteta "falsos descontos"
     "pontuacao_minima_promocao": 35,       # promoções abaixo disto não entram no resumo
@@ -85,11 +87,9 @@ CONFIG_PADRAO = {
     "tamanhos": [],                   # ex.: ["M", "L", "30", "32", "40", "41"]; vazio = todos
     "genero": "ambos",                # roupa: "homem", "mulher" ou "ambos"
     # Produtos ignorados em tudo (avisos, desejos, relatório): expressão sobre o nome
-    "excluir_produtos": r"^\s*jogos?\s+(?:para\s+)?(?:xbox|switch|nintendo)",
+    # jogos de Xbox e Switch fora ("Jogo Xbox ..." ou, na Darty, "Título - Nintendo Switch 2")
+    "excluir_produtos": r"^\s*jogos?\s+(?:para\s+)?(?:xbox|switch|nintendo)|^(?!.*\b(?:consola|comando|controlador|auscultador|headset|carregador|base|capa)\b).*\s[-–]\s*(?:nintendo\s+)?(?:switch(?:\s*2)?|xbox(?:\s+(?:series\s+[xs]|one))?)\s*$",
     # Partilha computador <-> cloud (ramo "dados" do repositório GitHub)
-    "github_repo": "LuisFerreiraDST/precos-errados",
-    "github_token": "",               # só no computador de casa: chave para enviar os dados
-    "importar_casa": True,            # a cloud junta os dados enviados pelo computador
     # Roupa: só descontos muito grandes (os saldos de 50-60% são normais e dariam avisos a mais)
     "moda_desconto_referencia": 0.80,          # possível erro: >= 80% abaixo do preço riscado
     "moda_promo_desconto_referencia": 0.70,    # promoção forte: >= 70% abaixo do preço riscado
@@ -118,7 +118,9 @@ def abrir_bd(cfg: dict) -> sqlite3.Connection:
     caminho = Path(cfg["base_dados"])
     if not caminho.is_absolute():
         caminho = PASTA / caminho
-    db = sqlite3.connect(caminho)
+    db = sqlite3.connect(caminho, timeout=30)
+    # WAL: a app pode ler enquanto uma procura escreve
+    db.execute("PRAGMA journal_mode=WAL")
     db.executescript(
         """
         CREATE TABLE IF NOT EXISTS produtos (
@@ -128,6 +130,7 @@ def abrir_bd(cfg: dict) -> sqlite3.Connection:
             url TEXT, quando TEXT, preco REAL, preco_referencia REAL);
         CREATE INDEX IF NOT EXISTS i_precos ON precos(url, quando);
         CREATE TABLE IF NOT EXISTS alertas (url TEXT, quando TEXT, preco REAL, motivo TEXT);
+        CREATE INDEX IF NOT EXISTS i_alertas ON alertas(quando);
         CREATE TABLE IF NOT EXISTS saude (categoria TEXT, quando TEXT, produtos INTEGER, erro TEXT);
         CREATE TABLE IF NOT EXISTS avisos_saude (categoria TEXT, quando TEXT);
         CREATE TABLE IF NOT EXISTS sinais_de_vida (dia TEXT PRIMARY KEY);
@@ -139,8 +142,10 @@ def abrir_bd(cfg: dict) -> sqlite3.Connection:
     colunas = {r[1] for r in db.execute("PRAGMA table_info(produtos)")}
     if "modelo" not in colunas:  # bases de dados criadas por versões anteriores
         db.execute("ALTER TABLE produtos ADD COLUMN modelo TEXT")
-    if "nivel" not in {r[1] for r in db.execute("PRAGMA table_info(alertas)")}:
-        db.execute("ALTER TABLE alertas ADD COLUMN nivel TEXT DEFAULT 'erro'")
+    col_alertas = {r[1] for r in db.execute("PRAGMA table_info(alertas)")}
+    for col, tipo in (("nivel", "TEXT DEFAULT 'erro'"), ("pontuacao", "INTEGER"), ("razoes", "TEXT"), ("preco_normal", "REAL")):
+        if col not in col_alertas:
+            db.execute(f"ALTER TABLE alertas ADD COLUMN {col} {tipo}")
     db.execute("CREATE INDEX IF NOT EXISTS i_modelo ON produtos(modelo)")
     return db
 
@@ -307,8 +312,8 @@ def registar(
         horas = cfg["horas_entre_alertas_repetidos"] if a.nivel == "erro" else cfg["horas_entre_promocoes_repetidas"]
         if not ja_avisado(db, url, p.preco, horas):
             db.execute(
-                "INSERT INTO alertas(url, quando, preco, motivo, nivel) VALUES (?,?,?,?,?)",
-                (url, agora(), p.preco, a.motivo, a.nivel),
+                "INSERT INTO alertas(url, quando, preco, motivo, nivel, pontuacao, razoes, preco_normal) VALUES (?,?,?,?,?,?,?,?)",
+                (url, agora(), p.preco, a.motivo, a.nivel, a.pontuacao, json.dumps(a.razoes or [], ensure_ascii=False), a.preco_justo or a.preco_normal),
             )
             return [a]
     return []
@@ -328,9 +333,7 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
     lidos = 0
     lojas_lidas: set[str] = set()
     excluir = re.compile(cfg["excluir_produtos"], re.I) if cfg.get("excluir_produtos") else None
-    from partilha import exportar, importar, token
 
-    importar(db, cfg)  # junta primeiro os preços e avisos do outro lado (casa <-> cloud)
     from apple import modelo_apple, precos_oficiais
     from modelos import chave_modelo
 
@@ -405,8 +408,6 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
         nav.fechar()
     guardar_estatisticas(db, desejos)
     limpar(db, cfg)
-    if token(cfg) and lojas_lidas:  # envia o que leu para o outro lado
-        exportar(db, cfg, lojas_lidas)
     n_erros = sum(a.nivel == "erro" for a in alertas)
     n_alvos = sum(a.nivel == "alvo" for a in alertas)
     n_promo = sum(a.nivel == "promocao" for a in alertas)
@@ -469,13 +470,8 @@ def configurar(caminho: Path) -> None:
     t_pes = input("Sapatilhas/ténis (ex.: 40 41) [Enter para não filtrar]: ").split()
     tamanhos = [t.upper() for t in t_cima] + t_calcas + t_pes
 
-    print("\nPartilha com a cloud: cole a chave do GitHub (começa por github_pat_), ou Enter para manter/saltar.")
-    chave_gh = input("Chave do GitHub: ").strip()
-
     texto = caminho.read_text(encoding="utf-8") if caminho.exists() else ""
     valores = [("genero", f'"{genero}"'), ("tamanhos", "[" + ", ".join(f'"{t}"' for t in tamanhos) + "]")]
-    if chave_gh:
-        valores.append(("github_token", f'"{chave_gh}"'))
     for chave, valor in valores:
         linha = f"{chave} = {valor}"
         if re.search(rf"^\s*{chave}\s*=", texto, re.M):
@@ -528,7 +524,7 @@ def sinal_de_vida(db: sqlite3.Connection, cfg: dict) -> None:
             "produtos": produtos,
             "erros": db.execute("SELECT COUNT(*) FROM alertas WHERE quando>=? AND nivel='erro'", (desde,)).fetchone()[0],
             "promocoes": db.execute("SELECT COUNT(*) FROM alertas WHERE quando>=? AND nivel='promocao'", (desde,)).fetchone()[0],
-            "sem_produtos": [c for c, n in ultimas if not n],
+            "sem_produtos": [c for c, n in ultimas if not n and not c.startswith("Tentativa - ")],
         },
         cfg,
     )
@@ -598,8 +594,8 @@ def avisar_desejos(db: sqlite3.Connection, p: Produto, desejos: list, cfg: dict)
     for a in verificar_desejos(p, desejos):
         if not ja_avisado(db, p.url, p.preco, cfg["horas_entre_alertas_repetidos"], nivel="alvo"):
             db.execute(
-                "INSERT INTO alertas(url, quando, preco, motivo, nivel) VALUES (?,?,?,?,?)",
-                (p.url, agora(), p.preco, a.motivo, a.nivel),
+                "INSERT INTO alertas(url, quando, preco, motivo, nivel, preco_normal) VALUES (?,?,?,?,?,?)",
+                (p.url, agora(), p.preco, a.motivo, a.nivel, a.preco_normal),
             )
             novos.append(a)
     return novos
@@ -636,9 +632,6 @@ def main() -> None:
     vr.add_argument("--categorias", default=str(PASTA / "categorias.toml"))
     sub.add_parser("listar"); sub.add_parser("testar-aviso"); sub.add_parser("configurar")
     rel = sub.add_parser("relatorio"); rel.add_argument("--nao-abrir", action="store_true")
-    rel.add_argument("--ler", action="store_true", help="faz antes uma leitura completa de tecnologia (todas as lojas)")
-    rel.add_argument("--resumo-telegram", action="store_true", help="envia um resumo dos destaques para o Telegram")
-    rel.add_argument("--link", help="link do relatório publicado, para incluir no resumo")
     args = ap.parse_args()
 
     if args.cmd == "configurar":
@@ -667,28 +660,7 @@ def main() -> None:
     elif args.cmd == "relatorio":
         from relatorio import gerar
 
-        # A análise tem a sua própria base de dados (analise.db), com todas as lojas de tecnologia,
-        # e não envia avisos: é só para o relatório.
-        cfg_a = {**cfg, "base_dados": "analise.db", "telegram_bot_token": "", "ntfy_topic": "", "github_token": "", "importar_casa": True,
-                 "avisar_promocoes": False, "avisar_avarias": False, "sinal_de_vida_diario": False}
-        env_tg = {k: os.environ.pop(k) for k in ("TELEGRAM_BOT_TOKEN", "NTFY_TOPIC", "PRECOS_GITHUB_TOKEN") if k in os.environ}
-        db_a = abrir_bd(cfg_a)
-        from partilha import importar as importar_partilha
-
-        importar_partilha(db_a, cfg_a, todos=True)
-        if args.ler:
-            print("Leitura completa de tecnologia (demora cerca de 1h15)...")
-            varrer(db_a, cfg_a, PASTA / "categorias_analise.toml", None)
-        gerar(db_a, PASTA / "relatorio.html", abrir=not args.nao_abrir)
-        os.environ.update(env_tg)
-        if args.resumo_telegram:
-            from notificar import _enviar_texto
-            from relatorio import resumo_telegram
-
-            texto = resumo_telegram(gerar.ultimo, args.link)
-            print(texto)
-            if _enviar_texto(texto, cfg, "Relatório de preços", url_click=args.link, prioridade="default"):
-                print(">>> Resumo enviado para o Telegram.")
+        gerar(db, PASTA / "relatorio.html", abrir=not args.nao_abrir)
     elif args.cmd == "listar":
         listar(db)
     elif args.cmd == "testar-aviso":

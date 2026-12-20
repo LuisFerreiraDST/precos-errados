@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caça-Preços</title>
+<link rel="icon" href="/favicon.ico">
+<style>
+:root{
+  --bg:#f4f6f5;--painel:#ffffff;--linha:#e3e8e6;--texto:#15201c;--suave:#5c6b65;--fraco:#8a9893;
+  --marca:#0f8a5f;--marca-2:#e7f5ee;--erro:#c62828;--erro-2:#fdeaea;--alvo:#6b3fd1;--alvo-2:#efe9fc;
+  --promo:#b26a00;--promo-2:#fff3e0;--sombra:0 1px 2px rgba(0,0,0,.05),0 4px 16px rgba(0,0,0,.04);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f1412;--painel:#171e1b;--linha:#26302c;--texto:#e6ece9;--suave:#a0ada8;--fraco:#74827c;
+  --marca:#3ccf91;--marca-2:#123326;--erro:#ff6b6b;--erro-2:#3a1717;--alvo:#a98bff;--alvo-2:#261c42;
+  --promo:#ffb547;--promo-2:#3a2a10;--sombra:none;color-scheme:dark;}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;background:var(--bg);color:var(--texto);display:flex}
+a{color:var(--marca);text-decoration:none}a:hover{text-decoration:underline}
+nav{width:210px;flex:none;background:var(--painel);border-right:1px solid var(--linha);display:flex;flex-direction:column;padding:18px 12px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;padding:0 8px 18px}
+.logo svg{flex:none}
+nav button{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:var(--suave);font-weight:500}
+nav button:hover{background:var(--bg);color:var(--texto)}
+nav button.ativo{background:var(--marca-2);color:var(--marca)}
+nav .cont{margin-left:auto;font-size:12px;background:var(--erro);color:#fff;border-radius:10px;padding:0 7px;display:none}
+nav .rodape{margin-top:auto;padding:10px;font-size:12px;color:var(--fraco)}
+main{flex:1;overflow:auto;padding:26px 30px 60px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:26px 0 10px}
+.sub{color:var(--suave);margin:0 0 18px}
+.cartoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.cartao{background:var(--painel);border:1px solid var(--linha);border-radius:12px;padding:14px 16px;box-shadow:var(--sombra)}
+.cartao .n{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.cartao .l{color:var(--suave);font-size:13px}
+.painel{background:var(--painel);border:1px solid var(--linha);border-radius:12px;box-shadow:var(--sombra)}
+.estado{display:flex;align-items:center;gap:16px;padding:16px 18px;flex-wrap:wrap}
+.estado .txt{flex:1;min-width:220px}
+.barra{height:6px;background:var(--linha);border-radius:4px;overflow:hidden;margin-top:8px}
+.barra i{display:block;height:100%;background:var(--marca);width:0;transition:width .4s}
+.btn{all:unset;cursor:pointer;background:var(--marca);color:#fff;padding:8px 14px;border-radius:8px;font-weight:600;white-space:nowrap}
+.btn:hover{filter:brightness(1.08)}.btn.sec{background:transparent;color:var(--texto);border:1px solid var(--linha)}
+.btn.perigo{background:transparent;color:var(--erro);border:1px solid var(--linha)}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.filtros{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px;align-items:center}
+input,select{font:inherit;color:var(--texto);background:var(--painel);border:1px solid var(--linha);border-radius:8px;padding:7px 10px}
+input:focus,select:focus{outline:2px solid var(--marca);outline-offset:-1px}
+.chip{all:unset;cursor:pointer;padding:5px 11px;border-radius:20px;border:1px solid var(--linha);color:var(--suave);font-size:13px}
+.chip.ativo{background:var(--texto);color:var(--painel);border-color:var(--texto)}
+.lista{display:flex;flex-direction:column;gap:8px}
+.item{display:grid;grid-template-columns:62px 1fr auto;gap:14px;align-items:center;padding:12px 14px;background:var(--painel);border:1px solid var(--linha);border-radius:12px;cursor:pointer}
+.item:hover{border-color:var(--marca)}
+.nota{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
+.nota small{display:block;font-size:10px;font-weight:500;margin-top:-6px;opacity:.8}
+.nv-erro .nota{background:var(--erro-2);color:var(--erro)}.nv-promocao .nota{background:var(--promo-2);color:var(--promo)}.nv-alvo .nota{background:var(--alvo-2);color:var(--alvo)}
+.item .nome{font-weight:600;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.item .meta{color:var(--suave);font-size:13px;margin-top:2px}
+.item .razao{color:var(--fraco);font-size:12.5px;margin-top:2px}
+.preco{text-align:right;white-space:nowrap}
+.preco b{font-size:18px;font-variant-numeric:tabular-nums}
+.preco s{color:var(--fraco);font-size:13px;display:block}
+.preco .desc{color:var(--marca);font-weight:700;font-size:13px}
+.tag{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:5px;margin-right:6px}
+.t-erro{background:var(--erro-2);color:var(--erro)}.t-promocao{background:var(--promo-2);color:var(--promo)}.t-alvo{background:var(--alvo-2);color:var(--alvo)}
+.t-velho{background:var(--linha);color:var(--suave)}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-weight:600;color:var(--suave);font-size:12.5px;padding:9px 12px;border-bottom:1px solid var(--linha);position:sticky;top:0;background:var(--painel)}
+td{padding:9px 12px;border-bottom:1px solid var(--linha);vertical-align:top}
+tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.vazio{padding:40px 20px;text-align:center;color:var(--suave)}
+.loja{padding:14px 16px;border-bottom:1px solid var(--linha)}
+.loja:last-child{border-bottom:0}
+.loja .cab{display:flex;align-items:center;gap:12px}
+.loja .cab b{flex:1}
+.pontos{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}
+.ponto{font-size:12px;padding:2px 8px;border-radius:6px;background:var(--bg);color:var(--suave)}
+.ponto.ok{background:var(--marca-2);color:var(--marca)}.ponto.mal{background:var(--erro-2);color:var(--erro)}
+.interruptor{position:relative;width:40px;height:22px;flex:none}
+.interruptor input{opacity:0;width:0;height:0}
+.interruptor span{position:absolute;inset:0;background:var(--linha);border-radius:22px;cursor:pointer;transition:.2s}
+.interruptor span:before{content:"";position:absolute;width:16px;height:16px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.interruptor input:checked+span{background:var(--marca)}.interruptor input:checked+span:before{transform:translateX(18px)}
+.form{display:grid;grid-template-columns:220px 1fr;gap:14px 18px;align-items:center;padding:18px}
+.form label{color:var(--suave)}
+.form .ajuda{grid-column:2;color:var(--fraco);font-size:12.5px;margin-top:-8px}
+.registo{font:12.5px/1.5 Consolas,ui-monospace,monospace;white-space:pre-wrap;padding:14px 16px;max-height:70vh;overflow:auto}
+.fundo{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+.fundo.aberto{display:flex}
+.modal{background:var(--painel);border-radius:14px;max-width:820px;width:100%;max-height:90vh;overflow:auto;padding:22px 24px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal h3{margin:0 0 4px;font-size:18px}
+.fechar{float:right;all:unset;cursor:pointer;font-size:22px;color:var(--suave);float:right}
+.grafico{width:100%;height:220px;margin:12px 0}
+.grafico .eixo{stroke:var(--linha)}.grafico text{fill:var(--fraco);font-size:11px}
+.grafico .l{fill:none;stroke:var(--marca);stroke-width:2}.grafico .r{fill:none;stroke:var(--fraco);stroke-width:1.2;stroke-dasharray:4 4}
+.grafico circle{fill:var(--marca)}
+.stats{display:flex;gap:22px;flex-wrap:wrap;color:var(--suave);font-size:13px}.stats b{color:var(--texto)}
+.aviso{padding:12px 14px;border-radius:10px;background:var(--promo-2);color:var(--promo);margin:0 0 14px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--texto);color:var(--painel);padding:10px 16px;border-radius:10px;opacity:0;transition:.3s;pointer-events:none;z-index:20}
+.toast.ver{opacity:1}
+@media (max-width:760px){body{flex-direction:column}nav{width:auto;flex-direction:row;overflow:auto;padding:8px;border-right:0;border-bottom:1px solid var(--linha)}
+ .logo,nav .rodape{display:none}main{padding:18px 16px}.form{grid-template-columns:1fr}.form .ajuda{grid-column:1}.item{grid-template-columns:52px 1fr}.preco{grid-column:2;text-align:left}}
+</style>
+</head>
+<body>
+<nav>
+  <div class="logo"><svg width="28" height="28" viewBox="0 0 28 28"><rect width="28" height="28" rx="8" fill="var(--marca)"/><path d="M8 9h6l7 7-6 6-7-7z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="11.5" cy="12.5" r="1.5" fill="#fff"/></svg>Caça-Preços</div>
+  <button data-v="inicio" class="ativo">⌂ Início</button>
+  <button data-v="ofertas">★ Ofertas <span class="cont" id="contErros"></span></button>
+  <button data-v="pesquisa">⌕ Pesquisar</button>
+  <button data-v="analise">≋ Análise</button>
+  <button data-v="desejos">♡ Desejos</button>
+  <button data-v="lojas">▦ Lojas</button>
+  <button data-v="definicoes">⚙ Definições</button>
+  <button data-v="registo">☰ Registo</button>
+  <div class="rodape" id="rodape">A ligar…</div>
+</nav>
+<main id="main"></main>
+
+<div class="fundo" id="fundo"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur = v => v == null ? '—' : v.toLocaleString('pt-PT', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' €';
+const pct = v => Math.round(v * 100) + '%';
+const quando = iso => { if (!iso) return '—'; const d = new Date(iso), s = (Date.now() - d) / 1000;
+  if (s < 90) return 'agora'; if (s < 3600) return `há ${Math.round(s/60)} min`; if (s < 86400) return `há ${Math.round(s/3600)} h`;
+  return d.toLocaleDateString('pt-PT', {day:'2-digit', month:'2-digit'}) + ' ' + d.toLocaleTimeString('pt-PT', {hour:'2-digit', minute:'2-digit'}); };
+const hora = ep => ep ? new Date(ep * 1000).toLocaleTimeString('pt-PT', {hour:'2-digit', minute:'2-digit'}) : '—';
+const api = async (c, corpo) => { const r = await fetch('/api/' + c, corpo === undefined ? {} : {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(corpo)});
+  const j = await r.json(); if (!r.ok) throw new Error(j.erro || r.status); return j; };
+const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('ver'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('ver'), 2600); };
+const NIVEL = {erro:'Possível erro', promocao:'Promoção', alvo:'Preço-alvo'};
+
+let vista = 'inicio', estado = null, cacheOfertas = null;
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => ir(b.dataset.v));
+function ir(v) { vista = v; document.querySelectorAll('nav button').forEach(b => b.classList.toggle('ativo', b.dataset.v === v)); VISTAS[v](); $('main').scrollTop = 0; }
+
+// ----------------------------------------------------------------- estado (de 3 em 3 s)
+async function atualizarEstado() {
+  try { estado = await api('estado'); } catch (e) { $('#rodape').textContent = 'Sem ligação ao motor'; return; }
+  const a = estado.a_procurar;
+  $('#rodape').innerHTML = a ? `A procurar ${a.tipo === 'moda' ? 'roupa' : 'eletrónica'}… ${a.feitas}/${a.total}` :
+    `Próxima procura: ${estado.proxima.eletronica ? hora(estado.proxima.eletronica) : 'manual'}`;
+  const n = (estado.avisos_7d.erro || 0) + (estado.avisos_7d.alvo || 0);
+  const c = $('#contErros'); c.textContent = n; c.style.display = n ? 'inline' : 'none';
+  if (vista === 'inicio') desenharEstado();
+}
+setInterval(atualizarEstado, 3000);
+
+function desenharEstado() {
+  const el = $('#estado'); if (!el || !estado) return;
+  const a = estado.a_procurar;
+  if (a) {
+    const p = a.total ? Math.min(100, a.feitas / a.total * 100) : 5;
+    el.innerHTML = `<div class="txt"><b>A procurar ${a.tipo === 'moda' ? 'roupa' : 'eletrónica'}</b> · ${a.feitas} de ${a.total} categorias<br>
+      <span class="sub" style="margin:0">Última: ${esc(a.categoria)} · começou ${quando(new Date(a.inicio*1000).toISOString())}</span>
+      <div class="barra"><i style="width:${p}%"></i></div></div><button class="btn perigo" onclick="cancelar()">Parar</button>`;
+  } else {
+    const ul = estado.ultima.eletronica;
+    el.innerHTML = `<div class="txt"><b>${ul ? 'Em espera' : 'Ainda não procurou'}</b><br><span class="sub" style="margin:0">
+      Eletrónica: última ${ul ? quando(new Date(ul*1000).toISOString()) : '—'}, próxima ${estado.proxima.eletronica ? hora(estado.proxima.eletronica) : 'manual'} ·
+      Roupa: próxima ${estado.proxima.moda ? hora(estado.proxima.moda) : 'manual'}${estado.fila.length ? ' · em fila: ' + estado.fila.join(', ') : ''}</span></div>
+      <button class="btn" onclick="procurar('eletronica')">Procurar eletrónica</button><button class="btn sec" onclick="procurar('moda')">Procurar roupa</button>`;
+  }
+}
+async function procurar(t) { const r = await api('procurar', {tipo: t}); toast(r.ok ? 'Procura iniciada' : 'Essa procura já está em curso ou na fila'); atualizarEstado(); }
+async function cancelar() { await api('cancelar', {}); toast('Procura parada'); atualizarEstado(); }
+
+// ----------------------------------------------------------------- vistas
+function itemOferta(o) {
+  const normal = o.normal || null, desc = normal ? 1 - o.preco / normal : null;
+  const subiu = o.agora != null && o.agora > o.preco * 1.02;
+  const nota = o.nota != null ? o.nota : (o.nivel === 'alvo' ? '🎯' : '—');
+  return `<div class="item nv-${o.nivel}" data-url="${esc(o.url)}">
+    <div class="nota">${nota}${o.nota != null ? '<small>/100</small>' : ''}</div>
+    <div><div class="nome">${esc(o.nome)}</div>
+      <div class="meta"><span class="tag t-${o.nivel}">${NIVEL[o.nivel] || o.nivel}</span>${esc(o.loja)} · ${quando(o.quando)}${subiu ? ' · <span class="tag t-velho">já subiu para ' + eur(o.agora) + '</span>' : ''}</div>
+      <div class="razao">${esc((o.razoes && o.razoes[0]) || o.motivo)}</div></div>
+    <div class="preco"><b>${eur(o.preco)}</b>${normal ? `<s>${eur(normal)}</s><span class="desc">−${pct(desc)}</span>` : ''}</div></div>`;
+}
+function ligarItens(raiz) { raiz.querySelectorAll('[data-url]').forEach(e => e.onclick = ev => { if (ev.target.closest('a')) return; abrirProduto(e.dataset.url); }); }
+
+const VISTAS = {
+  async inicio() {
+    $('main').innerHTML = `<h1>Olá 👋</h1><p class="sub">O Caça-Preços procura preços sozinho e avisa-o no Telegram. Aqui vê tudo o que encontrou.</p>
+      <div class="painel estado" id="estado"></div><h2>Resumo</h2><div class="cartoes" id="cartoes"></div>
+      <h2>Melhores oportunidades (7 dias)</h2><div class="lista" id="top"><div class="vazio">A carregar…</div></div>`;
+    await atualizarEstado(); desenharEstado();
+    const e = estado || {avisos_7d:{}};
+    $('#cartoes').innerHTML = [[e.produtos, 'produtos vigiados'], [e.lidos_24h, 'preços lidos em 24 h'], [e.avisos_7d.erro || 0, 'possíveis erros (7 dias)'],
+      [e.avisos_7d.promocao || 0, 'promoções (7 dias)'], [e.avisos_7d.alvo || 0, 'preços-alvo (7 dias)']]
+      .map(([n, l]) => `<div class="cartao"><div class="n">${(n ?? 0).toLocaleString('pt-PT')}</div><div class="l">${l}</div></div>`).join('');
+    cacheOfertas = await api('ofertas?dias=14');
+    const sete = Date.now() - 7 * 864e5;
+    const top = cacheOfertas.filter(o => new Date(o.quando) >= sete).sort((a, b) => (b.nivel === 'alvo') - (a.nivel === 'alvo') || (b.nota || 0) - (a.nota || 0)).slice(0, 8);
+    $('#top').innerHTML = top.length ? top.map(itemOferta).join('') : '<div class="vazio">Ainda nada. Assim que uma procura terminar, as oportunidades aparecem aqui.</div>';
+    ligarItens($('#top'));
+  },
+
+  async ofertas() {
+    $('main').innerHTML = `<h1>Ofertas</h1><p class="sub">Todos os avisos dos últimos dias, com a nota de 0 a 100 (junta histórico, outras lojas, preço oficial e preço riscado).</p>
+      <div class="filtros"><span id="chips"></span><select id="fLoja"><option value="">Todas as lojas</option></select>
+      <select id="fOrdem"><option value="nota">Melhor nota</option><option value="recente">Mais recentes</option><option value="desconto">Maior desconto</option><option value="preco">Mais baratos</option></select>
+      <input id="fTexto" placeholder="Filtrar pelo nome…" style="flex:1;min-width:160px"></div><div class="lista" id="lista"></div>`;
+    const dados = cacheOfertas = await api('ofertas?dias=30');
+    let nivel = '';
+    const chips = [['', 'Todos'], ['erro', 'Possíveis erros'], ['alvo', 'Preços-alvo'], ['promocao', 'Promoções']];
+    const desenharChips = () => $('#chips').innerHTML = chips.map(([v, l]) => `<button class="chip ${v === nivel ? 'ativo' : ''}" data-n="${v}">${l}</button>`).join(' ');
+    desenharChips();
+    [...new Set(dados.map(o => o.loja))].sort().forEach(l => $('#fLoja').insertAdjacentHTML('beforeend', `<option>${esc(l)}</option>`));
+    const desenhar = () => {
+      const t = $('#fTexto').value.toLowerCase(), loja = $('#fLoja').value, ordem = $('#fOrdem').value;
+      let l = dados.filter(o => (!nivel || o.nivel === nivel) && (!loja || o.loja === loja) && (!t || o.nome.toLowerCase().includes(t)));
+      const d = o => o.normal ? 1 - o.preco / o.normal : 0;
+      l.sort(ordem === 'recente' ? (a, b) => b.quando.localeCompare(a.quando) : ordem === 'desconto' ? (a, b) => d(b) - d(a) :
+             ordem === 'preco' ? (a, b) => a.preco - b.preco : (a, b) => (b.nota || 0) - (a.nota || 0));
+      $('#lista').innerHTML = l.length ? l.map(itemOferta).join('') : '<div class="vazio">Nenhuma oferta com estes filtros.</div>';
+      ligarItens($('#lista'));
+    };
+    $('#chips').onclick = e => { const b = e.target.closest('[data-n]'); if (!b) return; nivel = b.dataset.n; desenharChips(); desenhar(); };
+    $('#fTexto').oninput = $('#fLoja').onchange = $('#fOrdem').onchange = desenhar;
+    desenhar();
+  },
+
+  pesquisa() {
+    $('main').innerHTML = `<h1>Pesquisar</h1><p class="sub">Procure qualquer produto em todas as lojas lidas: mostra o preço atual e o mais baixo dos últimos 30 dias.</p>
+      <div class="filtros"><input id="q" placeholder="ex.: rtx 5070, ps5 pro, g pro x superlight" style="flex:1" autofocus></div>
+      <div class="painel"><table><thead><tr><th>Produto</th><th>Loja</th><th class="n">Agora</th><th class="n">Mín. 30 dias</th><th>Lido</th></tr></thead><tbody id="res">
+      <tr><td colspan="5" class="vazio">Escreva pelo menos 2 letras.</td></tr></tbody></table></div>`;
+    let t;
+    $('#q').oninput = () => { clearTimeout(t); t = setTimeout(async () => {
+      const q = $('#q').value.trim(); if (q.length < 2) return;
+      const r = await api('pesquisa?q=' + encodeURIComponent(q));
+      $('#res').innerHTML = r.length ? r.map(p => `<tr data-url="${esc(p.url)}" style="cursor:pointer"><td>${esc(p.nome)}</td><td>${esc(p.loja)}</td>
+        <td class="n"><b>${eur(p.agora)}</b></td><td class="n">${p.minimo != null && p.minimo < p.agora - .01 ? eur(p.minimo) : '<span style="color:var(--marca)">o mais baixo</span>'}</td>
+        <td>${quando(p.lido)}</td></tr>`).join('') : '<tr><td colspan="5" class="vazio">Nada encontrado.</td></tr>';
+      ligarItens($('#res'));
+    }, 250); };
+  },
+
+  async analise() {
+    $('main').innerHTML = `<h1>Análise</h1><p class="sub">Descontos fora do normal em todas as lojas, ordenados pela nota, e onde o mesmo modelo está mais barato.</p><div class="vazio">A analisar… (pode demorar alguns segundos)</div>`;
+    let a; try { a = await api('analise'); } catch (e) { $('main').insertAdjacentHTML('beforeend', `<div class="aviso">Não consegui analisar: ${esc(e.message)}</div>`); return; }
+    const porLoja = Object.entries(a.por_loja).map(([l, n]) => `<span class="ponto">${esc(l)}: ${n}</span>`).join(' ');
+    $('main').innerHTML = `<h1>Análise</h1><p class="sub">${a.produtos.toLocaleString('pt-PT')} preços atuais em ${Object.keys(a.por_loja).length} lojas · ${a.data}</p>
+      <div class="pontos">${porLoja}</div>
+      <h2>Descontos fora do normal (${a.achados.length})</h2><div class="painel" style="overflow:auto"><table><thead><tr><th class="n">Nota</th><th>Produto</th><th>Loja</th><th class="n">Agora</th><th class="n">Normal</th><th class="n">Desc.</th><th>Porquê</th></tr></thead><tbody>
+      ${a.achados.map(x => `<tr data-url="${esc(x.url)}" style="cursor:pointer"><td class="n"><b>${x.nota}</b></td><td>${esc(x.nome)}</td><td>${esc(x.loja)}</td><td class="n"><b>${eur(x.preco)}</b></td>
+        <td class="n">${eur(x.normal)}</td><td class="n">−${pct(x.desconto)}</td><td style="color:var(--suave);font-size:13px">${esc((x.razoes || [])[0] || x.detalhe)}</td></tr>`).join('') || '<tr><td colspan="7" class="vazio">Nada fora do normal agora.</td></tr>'}
+      </tbody></table></div>
+      <h2>O mesmo modelo, mais barato noutra loja (${a.n_diferencas})</h2><div class="painel" style="overflow:auto"><table><thead><tr><th>Modelo</th><th class="n">Diferença</th><th>Lojas (mais barata primeiro)</th></tr></thead><tbody>
+      ${a.diferencas.map(d => `<tr><td>${esc(d.nome)}</td><td class="n">${pct(d.diferenca)}</td><td>${d.lojas.map(l => `<a href="${esc(l.url)}" target="_blank">${esc(l.loja)} ${eur(l.preco)}</a>`).join(' · ')}</td></tr>`).join('') || '<tr><td colspan="3" class="vazio">Sem diferenças relevantes.</td></tr>'}
+      </tbody></table></div>`;
+    ligarItens($('main'));
+  },
+
+  async desejos() {
+    $('main').innerHTML = `<h1>Lista de desejos</h1><p class="sub">Avisa no Telegram quando um destes produtos chega ao preço-alvo. O alvo automático é calculado com os preços dos últimos 30 dias de todas as lojas.</p>
+      <div class="painel" style="padding:16px;margin-bottom:16px"><b>Juntar um produto</b>
+      <div class="filtros" style="margin:10px 0 0"><input id="dNome" placeholder="Nome (ex.: Logitech G Pro X Superlight 2)" style="flex:2;min-width:200px">
+      <input id="dProc" placeholder="Palavras que têm de aparecer (ex.: superlight 2)" style="flex:2;min-width:200px">
+      <input id="dPreco" type="number" min="1" step="1" placeholder="Preço máx. €" style="width:120px">
+      <input id="dExc" placeholder="Excluir (opcional, ex.: capa|dex)" style="flex:1;min-width:140px">
+      <label style="display:flex;gap:6px;align-items:center;color:var(--suave)"><input type="checkbox" id="dRoupa"> roupa</label>
+      <button class="btn" id="dJuntar">Juntar</button></div></div>
+      <div class="filtros"><input id="dFiltro" placeholder="Filtrar a lista…" style="flex:1"></div>
+      <div class="painel" style="overflow:auto"><table><thead><tr><th>Desejo</th><th class="n">Alvo</th><th class="n">Habitual (mediana)</th><th>Melhor preço agora</th><th></th></tr></thead><tbody id="dLista"><tr><td colspan="5" class="vazio">A calcular…</td></tr></tbody></table></div>`;
+    $('#dJuntar').onclick = async () => {
+      const nome = $('#dNome').value.trim(), preco = parseFloat($('#dPreco').value);
+      if (!nome || !(preco > 0)) { toast('Ponha o nome e o preço máximo'); return; }
+      try { await api('desejos', {nome, procurar: $('#dProc').value || nome, preco_maximo: preco, excluir: $('#dExc').value, roupa: $('#dRoupa').checked});
+        toast('Juntado à lista'); VISTAS.desejos(); } catch (e) { toast('Erro: ' + e.message); }
+    };
+    const lista = await api('desejos');
+    const desenhar = () => {
+      const f = $('#dFiltro').value.toLowerCase();
+      const l = lista.filter(d => !f || d.nome.toLowerCase().includes(f))
+        .sort((a, b) => ((b.melhor && b.melhor.preco <= b.alvo) - (a.melhor && a.melhor.preco <= a.alvo)) || a.nome.localeCompare(b.nome));
+      $('#dLista').innerHTML = l.map(d => {
+        const m = d.melhor, atingido = m && m.preco <= d.alvo, falta = m ? m.preco - d.alvo : null;
+        return `<tr><td><b>${esc(d.nome)}</b>${d.automatico ? '' : '<br><span style="color:var(--fraco);font-size:12px">alvo fixo (ainda sem histórico)</span>'}</td>
+          <td class="n">${eur(d.alvo)}</td><td class="n">${eur(d.mediana)}</td>
+          <td>${m ? `<span data-url="${esc(m.url)}" style="cursor:pointer">${atingido ? '<span class="tag t-alvo">🎯 no alvo</span>' : ''}<b>${eur(m.preco)}</b> · ${esc(m.loja)}
+            ${!atingido ? `<span style="color:var(--fraco)">(faltam ${eur(falta)})</span>` : ''}<br><span style="color:var(--fraco);font-size:12px">${esc(m.nome.slice(0, 80))}</span></span>` : '<span style="color:var(--fraco)">ainda não visto</span>'}</td>
+          <td><button class="btn sec" data-apagar="${esc(d.nome)}" title="Tirar da lista">✕</button></td></tr>`; }).join('') || '<tr><td colspan="5" class="vazio">Lista vazia.</td></tr>';
+      ligarItens($('#dLista'));
+      $('#dLista').querySelectorAll('[data-apagar]').forEach(b => b.onclick = async () => {
+        if (!confirm(`Tirar "${b.dataset.apagar}" da lista de desejos?`)) return;
+        await api('desejos/apagar', {nome: b.dataset.apagar}); toast('Tirado da lista'); VISTAS.desejos(); });
+    };
+    $('#dFiltro').oninput = desenhar; desenhar();
+  },
+
+  async lojas() {
+    $('main').innerHTML = `<h1>Lojas</h1><p class="sub">Escolha que lojas o Caça-Preços lê. Cada ponto é uma categoria: verde leu produtos, vermelho deu 0 na última leitura (site mudou ou bloqueou).</p><div class="painel" id="lj"></div>`;
+    const l = await api('lojas');
+    const grupo = (t, titulo) => `<div class="loja" style="background:var(--bg)"><b>${titulo}</b></div>` + l.filter(x => x.tipo === t).map(x => `
+      <div class="loja"><div class="cab"><b>${esc(x.nome)}</b><span style="color:var(--suave);font-size:13px">${x.lidas ? `${x.ok}/${x.categorias.length} categorias com produtos · ${x.produtos.toLocaleString('pt-PT')} preços` : 'ainda não lida'}</span>
+        <label class="interruptor" title="Ligar/desligar"><input type="checkbox" data-loja="${x.chave}" ${x.ligada ? 'checked' : ''}><span></span></label></div>
+        <div class="pontos">${x.categorias.map(c => `<span class="ponto ${c.quando ? (c.produtos ? 'ok' : 'mal') : ''}" title="${esc(c.erro || (c.quando ? 'lida ' + quando(c.quando) : 'ainda não lida'))}">${esc(c.nome)}${c.quando ? ' · ' + (c.produtos || 0) : ''}</span>`).join('')}</div></div>`).join('');
+    $('#lj').innerHTML = grupo('eletronica', 'Eletrónica, gaming e Apple') + grupo('moda', 'Roupa');
+    $('#lj').querySelectorAll('[data-loja]').forEach(i => i.onchange = async () => { await api('loja', {chave: i.dataset.loja, ligada: i.checked}); toast(i.checked ? 'Loja ligada' : 'Loja desligada'); });
+  },
+
+  async definicoes() {
+    const d = await api('definicoes');
+    $('main').innerHTML = `<h1>Definições</h1><p class="sub">Tudo fica guardado no seu computador (config.toml).</p>
+      ${d.telegram_configurado ? '' : '<div class="aviso">O Telegram ainda não está configurado: sem ele não recebe avisos no telemóvel.</div>'}
+      <h2>Telegram</h2><div class="painel form">
+        <label>Token do bot</label><input id="tok" type="password" placeholder="${d.telegram_token_fim ? '••••••••' + esc(d.telegram_token_fim) + ' (deixe vazio para manter)' : 'cole o token do @BotFather'}">
+        <label>Chat ID</label><input id="chat" value="${esc(d.telegram_chat_id)}">
+        <label></label><div><button class="btn sec" id="testar">Enviar mensagem de teste</button></div></div>
+      <h2>Procura automática</h2><div class="painel form">
+        <label>Procurar sozinho</label><label class="interruptor"><input type="checkbox" id="auto" ${d.procura_automatica ? 'checked' : ''}><span></span></label>
+        <label>Eletrónica de quanto em quanto</label><select id="iE">${[30, 60, 90, 120, 180, 360].map(m => `<option value="${m}" ${m == d.intervalo_eletronica_min ? 'selected' : ''}>${m < 60 ? m + ' min' : m / 60 + ' h'}</option>`).join('')}</select>
+        <label>Roupa de quanto em quanto</label><select id="iM">${[60, 120, 180, 360, 720, 1440].map(m => `<option value="${m}" ${m == d.intervalo_moda_min ? 'selected' : ''}>${m / 60} h</option>`).join('')}</select>
+        ${d.windows ? `<label>Arrancar com o Windows</label><label class="interruptor"><input type="checkbox" id="arr" ${d.arranque_windows ? 'checked' : ''}><span></span></label>
+        <div class="ajuda">Liga o Caça-Preços em segundo plano quando o computador arranca (sem abrir janela).</div>` : ''}</div>
+      <h2>Avisos</h2><div class="painel form">
+        <label>Resumo de promoções</label><label class="interruptor"><input type="checkbox" id="promo" ${d.avisar_promocoes ? 'checked' : ''}><span></span></label>
+        <label>Nota mínima das promoções</label><input id="nota" type="number" min="0" max="100" value="${d.pontuacao_minima_promocao}" style="width:100px">
+        <div class="ajuda">Promoções abaixo desta nota (0–100) não são enviadas. Suba para receber menos.</div>
+        <label>Mensagem diária "ativo"</label><label class="interruptor"><input type="checkbox" id="vida" ${d.sinal_de_vida_diario ? 'checked' : ''}><span></span></label></div>
+      <h2>Roupa</h2><div class="painel form">
+        <label>Avisos de roupa de</label><select id="gen">${[['homem', 'Homem'], ['mulher', 'Mulher'], ['ambos', 'Ambos']].map(([v, l]) => `<option value="${v}" ${v === d.genero ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        <label>Tamanhos</label><input id="tam" value="${esc(d.tamanhos.join(' '))}">
+        <div class="ajuda">Separados por espaços: parte de cima (M), cintura das calças (31 32) e sapatilhas (40 41). Vazio = todos.</div></div>
+      <div style="display:flex;gap:10px;margin-top:20px"><button class="btn" id="gravar">Gravar</button><span style="flex:1"></span><button class="btn perigo" id="sair">Fechar o Caça-Preços por completo</button></div>`;
+    $('#gravar').onclick = async () => {
+      const novo = {telegram_chat_id: $('#chat').value, procura_automatica: $('#auto').checked, intervalo_eletronica_min: +$('#iE').value,
+        intervalo_moda_min: +$('#iM').value, avisar_promocoes: $('#promo').checked, pontuacao_minima_promocao: +$('#nota').value,
+        sinal_de_vida_diario: $('#vida').checked, genero: $('#gen').value, tamanhos: $('#tam').value};
+      if ($('#tok').value.trim()) novo.telegram_bot_token = $('#tok').value.trim();
+      if ($('#arr')) novo.arranque_windows = $('#arr').checked;
+      try { await api('definicoes', novo); toast('Gravado'); VISTAS.definicoes(); } catch (e) { toast('Erro: ' + e.message); }
+    };
+    $('#testar').onclick = async () => { $('#testar').disabled = true; const r = await api('telegram/testar', {}); $('#testar').disabled = false;
+      toast(r.ok ? 'Mensagem entregue: veja o Telegram' : 'Não foi entregue: confira o token e o chat ID (e grave primeiro)'); };
+    $('#sair').onclick = async () => { if (!confirm('Fechar o Caça-Preços? Deixa de procurar preços até o voltar a abrir.')) return;
+      await api('sair', {}); document.body.innerHTML = '<div class="vazio" style="margin:auto">O Caça-Preços foi fechado. Pode fechar esta janela.</div>'; };
+  },
+
+  async registo() {
+    $('main').innerHTML = `<h1>Registo</h1><p class="sub">O que o motor está a fazer (também guardado em monitor.log).</p><div class="painel registo" id="reg">A carregar…</div>`;
+    const carregar = async () => { if (vista !== 'registo') return; const l = await api('registo'); const r = $('#reg'); if (!r) return;
+      const fundo = r.scrollTop + r.clientHeight >= r.scrollHeight - 30; r.textContent = l.join('\n'); if (fundo) r.scrollTop = r.scrollHeight;
+      setTimeout(carregar, 3000); };
+    carregar();
+  },
+};
+
+// ----------------------------------------------------------------- produto (histórico)
+async function abrirProduto(url) {
+  $('#fundo').classList.add('aberto'); $('#modal').innerHTML = '<div class="vazio">A carregar…</div>';
+  const p = await api('produto?url=' + encodeURIComponent(url));
+  if (!p.nome) { $('#modal').innerHTML = '<button class="fechar" onclick="fecharModal()">×</button><div class="vazio">Sem dados deste produto.</div>'; return; }
+  const h = p.historico, atual = h.length ? h[h.length - 1].preco : null;
+  $('#modal').innerHTML = `<button class="fechar" onclick="fecharModal()">×</button><h3>${esc(p.nome)}</h3>
+    <div class="sub" style="margin:0">${esc(p.loja)} · ${h.length} leituras · <a href="${esc(p.url)}" target="_blank">abrir na loja ↗</a></div>
+    ${grafico(h)}
+    <div class="stats"><span>Agora <b>${eur(atual)}</b></span><span>Mais baixo <b>${eur(p.minimo)}</b></span><span>Habitual <b>${eur(p.mediana)}</b></span><span>Mais alto <b>${eur(p.maximo)}</b></span></div>
+    ${p.outras_lojas.length ? `<h2>O mesmo modelo noutras lojas</h2><table><tbody>${p.outras_lojas.map(o => `<tr><td>${esc(o.loja)}</td><td>${esc(o.nome)}</td><td class="n"><a href="${esc(o.url)}" target="_blank">${eur(o.preco)}</a></td></tr>`).join('')}</tbody></table>` : ''}`;
+}
+function grafico(h) {
+  if (h.length < 2) return '<p class="sub" style="margin:14px 0">Ainda só há uma leitura: o gráfico aparece com mais leituras.</p>';
+  const W = 760, H = 220, m = {l: 54, r: 12, t: 10, b: 26};
+  const xs = h.map(p => new Date(p.quando).getTime()), vs = h.flatMap(p => [p.preco, p.ref].filter(v => v));
+  const x0 = Math.min(...xs), x1 = Math.max(...xs) || x0 + 1, lo = Math.min(...vs) * .95, hi = Math.max(...vs) * 1.03;
+  const X = t => m.l + (t - x0) / (x1 - x0 || 1) * (W - m.l - m.r), Y = v => m.t + (1 - (v - lo) / (hi - lo || 1)) * (H - m.t - m.b);
+  const degrau = k => h.map((p, i) => p[k] ? `${i && h[i - 1][k] ? 'H' + X(xs[i]).toFixed(1) + ' V' : 'M' + X(xs[i]).toFixed(1) + ' '}${Y(p[k]).toFixed(1)}` : '').join(' ');
+  const ticks = [lo, (lo + hi) / 2, hi].map(v => `<line class="eixo" x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end">${Math.round(v)} €</text>`).join('');
+  const datas = [x0, x1].map((t, i) => `<text x="${X(t)}" y="${H - 6}" text-anchor="${i ? 'end' : 'start'}">${new Date(t).toLocaleDateString('pt-PT', {day: '2-digit', month: '2-digit'})}</text>`).join('');
+  const ult = h[h.length - 1];
+  return `<svg class="grafico" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${ticks}${datas}
+    <path class="r" d="${degrau('ref')}"/><path class="l" d="${degrau('preco')} H${X(x1)}"/><circle cx="${X(xs[xs.length - 1])}" cy="${Y(ult.preco)}" r="4"/></svg>
+    <div style="font-size:12px;color:var(--fraco);margin-top:-6px">— preço · - - preço riscado da loja</div>`;
+}
+function fecharModal() { $('#fundo').classList.remove('aberto'); }
+$('#fundo').onclick = e => { if (e.target.id === 'fundo') fecharModal(); };
+document.onkeydown = e => { if (e.key === 'Escape') fecharModal(); };
+
+ir('inicio');
+</script>
+</body>
+</html>

@@ -6,3 +6,9 @@ relatorio.html
 analise.db
 precos.db
 precos-errados-casa.zip
+app.log
+.estado_app.json
+.janela/
+monitor.log
+*.db-wal
+*.db-shm

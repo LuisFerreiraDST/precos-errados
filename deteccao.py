@@ -25,13 +25,18 @@ class Alerta:
         return 1 - self.produto.preco / self.preco_normal
 
 
-_JOGO = re.compile(r"^\s*jogo\b|\bjogo (ps[45]|switch|xbox|pc)\b", re.I)
+_JOGO = re.compile(
+    r"^\s*jogo\b|\bjogo (ps[45]|switch|xbox|pc)\b|"
+    # Darty e outras: "Título - PS5" (mas não consolas, comandos ou acessórios)
+    r"^(?!.*\b(?:consola|comando|controlador|dualsense|auscultador|headset|carregador|base|capa|volante|cart[aã]o)\b).*\s[-–]\s*(?:ps[45]|playstation\s*[45]|pc|nintendo\s+switch(?:\s*2)?|switch(?:\s*2)?|xbox(?:\s+series\s+[xs]|\s+one)?)\s*$",
+    re.I,
+)
 
 # Limites do nível "promoção forte" (o nível "erro" usa os valores normais do config)
 _CHAVES_PROMO = {
     "queda_historico": "promo_queda_historico",
     "desconto_referencia": "promo_desconto_referencia",
-    "desconto_referencia_jogos": "promo_desconto_referencia",
+    "desconto_referencia_jogos": "promo_desconto_referencia_jogos",
     "diferenca_entre_lojas": "promo_diferenca_entre_lojas",
     "diferenca_irmaos": "promo_diferenca_irmaos",
     "diferenca_oficial": "promo_diferenca_oficial",
