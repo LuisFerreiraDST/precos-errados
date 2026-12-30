@@ -97,6 +97,25 @@ CONFIG_PADRAO = {
     "moda_promo_queda_historico": 0.55,
     "moda_diferenca_irmaos": 0.65,
     "moda_promo_diferenca_irmaos": 0.55,        # caminho para o Chromium, se o Playwright não o encontrar
+    # Confirmação na página do produto antes de avisar (confirmar.py)
+    "confirmar_na_pagina": True,
+    "confirmar_promocoes_top": 12,        # promoções do resumo confirmadas (as de melhor nota)
+    "max_confirmacoes_por_procura": 40,
+    # Campanhas (Black Friday, saldos, Prime Day): quando metade da loja desce, os limites sobem
+    "campanha_fracao_descidas": 0.20,     # >= 20% dos produtos da loja desceram >= 15% desde a última leitura
+    "campanha_min_produtos": 40,
+    "campanha_dias": 3,                   # a campanha conta durante 3 dias depois de detetada
+    "campanha_periodos": ["11-20:12-02", "01-02:01-31", "07-01:07-20"],  # Black Friday, saldos de inverno, Prime Day/saldos de verão
+    "campanha_extra_pontuacao": 15,       # em campanha: promoções precisam de mais 15 pontos de nota
+    "campanha_erro_minimo": 75,           # em campanha: "erro" precisa de nota >= 75, senão passa a promoção
+    # Resumo semanal no Telegram (domingo, a partir das 18 h)
+    "resumo_semanal": True,
+    "dia_resumo_semanal": 6,              # 0 = segunda ... 6 = domingo
+    "hora_resumo_semanal": 18,
+    # Cópia de segurança diária da base de dados e das listas
+    "copias_seguranca": True,
+    "pasta_copias": "",                   # vazio: OneDrive\Caça-Preços (cópias) se existir, senão a pasta "copias"
+    "copias_a_guardar": 14,
     "telegram_bot_token": "",
     "telegram_chat_id": "",
     "ntfy_topic": "",
@@ -137,13 +156,17 @@ def abrir_bd(cfg: dict) -> sqlite3.Connection:
         CREATE TABLE IF NOT EXISTS estatisticas (
             dia TEXT, tipo TEXT, chave TEXT, mediana REAL, minimo REAL, maximo REAL, n INTEGER, lojas INTEGER,
             PRIMARY KEY (dia, tipo, chave));
+        CREATE TABLE IF NOT EXISTS ignorados (url TEXT PRIMARY KEY, nome TEXT, quando TEXT);
+        CREATE TABLE IF NOT EXISTS campanhas (loja TEXT, dia TEXT, fracao REAL, n INTEGER, PRIMARY KEY (loja, dia));
+        CREATE TABLE IF NOT EXISTS tarefas_feitas (chave TEXT PRIMARY KEY, quando TEXT);
         """
     )
     colunas = {r[1] for r in db.execute("PRAGMA table_info(produtos)")}
     if "modelo" not in colunas:  # bases de dados criadas por versões anteriores
         db.execute("ALTER TABLE produtos ADD COLUMN modelo TEXT")
     col_alertas = {r[1] for r in db.execute("PRAGMA table_info(alertas)")}
-    for col, tipo in (("nivel", "TEXT DEFAULT 'erro'"), ("pontuacao", "INTEGER"), ("razoes", "TEXT"), ("preco_normal", "REAL")):
+    for col, tipo in (("nivel", "TEXT DEFAULT 'erro'"), ("pontuacao", "INTEGER"), ("razoes", "TEXT"), ("preco_normal", "REAL"),
+                      ("confirmado", "TEXT"), ("nota_confirmacao", "TEXT"), ("minimo_30d", "REAL")):
         if col not in col_alertas:
             db.execute(f"ALTER TABLE alertas ADD COLUMN {col} {tipo}")
     db.execute("CREATE INDEX IF NOT EXISTS i_modelo ON produtos(modelo)")
@@ -261,8 +284,10 @@ def registar(
     irmaos: list[float] | None = None,
     oficial: tuple[str, float] | None = None,
     modelo: str | None = None,
+    stats: dict | None = None,
 ) -> list[Alerta]:
-    """Guarda a leitura de preço, avalia-a e devolve os avisos novos (no máximo um)."""
+    """Guarda a leitura de preço, avalia-a e devolve os avisos novos (no máximo um).
+    stats (opcional): contagem de descidas por loja, para detetar campanhas."""
     url = p.url
     mesmo_modelo: list[tuple[str, float]] = []
     if modelo:
@@ -307,14 +332,22 @@ def registar(
     limite = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
     if not ultimo or abs(ultimo[0] - p.preco) >= 0.01 or ultimo[1] < limite:
         db.execute("INSERT INTO precos VALUES (?,?,?,?)", (url, agora(), p.preco, p.preco_referencia))
+    if stats is not None and historico:
+        c = stats.setdefault(p.loja, [0, 0])
+        c[0] += 1
+        if p.preco <= historico[-1] * 0.85:
+            c[1] += 1
+    if db.execute("SELECT 1 FROM ignorados WHERE url=?", (url,)).fetchone():
+        return []  # silenciado pelo utilizador (botão "Não me interessa"): guarda o preço, não avisa
 
     for a in avaliar(p, historico, outros, cfg, irmaos, oficial, mesmo_modelo):
         horas = cfg["horas_entre_alertas_repetidos"] if a.nivel == "erro" else cfg["horas_entre_promocoes_repetidas"]
         if not ja_avisado(db, url, p.preco, horas):
-            db.execute(
+            cur = db.execute(
                 "INSERT INTO alertas(url, quando, preco, motivo, nivel, pontuacao, razoes, preco_normal) VALUES (?,?,?,?,?,?,?,?)",
                 (url, agora(), p.preco, a.motivo, a.nivel, a.pontuacao, json.dumps(a.razoes or [], ensure_ascii=False), a.preco_justo or a.preco_normal),
             )
+            a.id = cur.lastrowid
             return [a]
     return []
 
@@ -349,7 +382,34 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
     oficiais = precos_oficiais()
     if oficiais:
         print(f"  Preços oficiais Apple: {len(oficiais)} modelos", flush=True)
+    from campanhas import ajustar as ajustar_campanha, lojas_em_campanha, registar_descidas
+    from confirmar import Confirmador, ajustar_pela_loja
+
+    campanha = lojas_em_campanha(db, cfg)
+    if campanha:
+        print("  Em campanha (limites mais altos): " + ("todas as lojas (época de descontos)" if "*" in campanha else ", ".join(sorted(campanha))), flush=True)
+    stats: dict[str, list[int]] = {}
     nav = Navegador(cfg.get("chromium_executavel") or None)
+    conf = Confirmador(nav, cfg.get("max_confirmacoes_por_procura", 40)) if cfg.get("confirmar_na_pagina", True) else None
+
+    def confirmar_alerta(a: Alerta) -> bool:
+        """Abre a página do produto. Devolve False se o aviso deve ser descartado."""
+        if conf is None:
+            return True
+        if a.confirmado is not None:  # já confirmado (ex.: "erro" que desceu a promoção)
+            return a.confirmado != "diferente"
+        c = conf.confirmar(a.produto.url, a.produto.preco, a.produto.loja)
+        ajustar_pela_loja(a, c)
+        if a.id:
+            db.execute("UPDATE alertas SET confirmado=?, nota_confirmacao=?, minimo_30d=?, nivel=?, pontuacao=?, razoes=? WHERE rowid=?",
+                       (c.estado, c.nota, c.minimo_30d, a.nivel, a.pontuacao, json.dumps(a.razoes or [], ensure_ascii=False), a.id))
+        print(f"    confirmação: {a.produto.nome[:50]} -> {c.estado} ({c.nota})", flush=True)
+        if c.descartar:
+            return False
+        if c.estado == "esgotado" and a.nivel != "erro":
+            return False
+        return True
+
     try:
         for c in categorias:
             n = 0
@@ -390,12 +450,18 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
                 modelo = modelo_apple(p.nome, oficiais, cfg["apple_chip_minimo_mac"])
                 oficial = (modelo, oficiais[modelo]) if modelo else None
                 chave = chave_modelo(p.nome, oficiais, cfg["apple_chip_minimo_mac"])
-                novos = registar(db, p, cfg_cat, irmaos, oficial, chave)
+                novos = registar(db, p, cfg_cat, irmaos, oficial, chave, stats)
                 novos += avisar_desejos(db, p, desejos, cfg)
+                novos = [a for a in novos if ajustar_campanha(a, campanha, cfg_cat)]
                 erros = [a for a in novos if a.nivel in ("erro", "alvo")]
                 if erros:
                     db.commit()
-                    enviar(erros, cfg)  # possíveis erros: avisa logo, sem esperar pelo fim
+                    # possíveis erros: confirma na página e avisa logo, sem esperar pelo fim
+                    erros = [a for a in erros if confirmar_alerta(a)]
+                    # a confirmação pode ter mostrado que a loja já teve este preço: passa a promoção
+                    enviar([a for a in erros if a.nivel in ("erro", "alvo")], cfg)
+                    db.commit()
+                    novos = [a for a in novos if a.nivel == "promocao"] + erros
                 alertas += novos
                 n += 1
             db.execute("INSERT INTO saude VALUES (?,?,?,?)", (c["nome"], agora(), len(todos), erro_cat))
@@ -404,16 +470,32 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
             print(f"  {c['nome']}: {n} produtos", flush=True)
             if not todos and cfg.get("avisar_avarias"):
                 verificar_avaria(db, c["nome"], erro_cat, cfg)
+
+        # Campanha detetada nesta leitura: aplica já os limites mais altos às promoções
+        if registar_descidas(db, cfg, stats):
+            campanha = lojas_em_campanha(db, cfg)
+        promocoes = [a for a in alertas if a.nivel == "promocao" and ajustar_campanha(a, campanha, cfg)]
+        promocoes.sort(key=lambda a: (a.pontuacao or 0, a.desconto or 0), reverse=True)
+        # As melhores promoções são confirmadas na página antes do resumo
+        top = cfg.get("confirmar_promocoes_top", 12)
+        promocoes = [a for i, a in enumerate(promocoes) if i >= top or confirmar_alerta(a)]
+        promocoes = [a for a in promocoes if (a.pontuacao or 0) >= cfg.get("pontuacao_minima_promocao", 35) or a.confirmado is None]
+        db.commit()
     finally:
+        if conf:
+            conf.fechar()
         nav.fechar()
     guardar_estatisticas(db, desejos)
     limpar(db, cfg)
     n_erros = sum(a.nivel == "erro" for a in alertas)
     n_alvos = sum(a.nivel == "alvo" for a in alertas)
-    n_promo = sum(a.nivel == "promocao" for a in alertas)
-    print(f"Total lido: {lidos}  Possíveis erros: {n_erros}  Preços-alvo: {n_alvos}  Promoções fortes: {n_promo}")
-    enviar_resumo([a for a in alertas if a.nivel == "promocao"], cfg)
+    print(f"Total lido: {lidos}  Possíveis erros: {n_erros}  Preços-alvo: {n_alvos}  Promoções fortes: {len(promocoes)}")
+    enviar_resumo(promocoes, cfg)
     sinal_de_vida(db, cfg)
+    from manutencao import copia_seguranca, resumo_semanal
+
+    resumo_semanal(db, cfg)
+    copia_seguranca(db, cfg)
 
 
 _CORES = (
@@ -588,15 +670,18 @@ def avisar_desejos(db: sqlite3.Connection, p: Produto, desejos: list, cfg: dict)
     """Lista de desejos: aviso imediato quando um produto chega ao preço-alvo."""
     if not desejos or not p.disponivel:
         return []
+    if db.execute("SELECT 1 FROM ignorados WHERE url=?", (p.url,)).fetchone():
+        return []
     from desejos import verificar_desejos
 
     novos = []
     for a in verificar_desejos(p, desejos):
         if not ja_avisado(db, p.url, p.preco, cfg["horas_entre_alertas_repetidos"], nivel="alvo"):
-            db.execute(
+            cur = db.execute(
                 "INSERT INTO alertas(url, quando, preco, motivo, nivel, preco_normal) VALUES (?,?,?,?,?,?)",
                 (p.url, agora(), p.preco, a.motivo, a.nivel, a.preco_normal),
             )
+            a.id = cur.lastrowid
             novos.append(a)
     return novos
 

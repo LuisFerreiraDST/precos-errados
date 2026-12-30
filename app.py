@@ -197,6 +197,16 @@ class Motor:
                         tipo = self.fila.pop(0)
                 if tipo:
                     self.correr(tipo)
+                elif time.time() - getattr(self, "_manut", 0) > 3600:
+                    # Cópia diária e resumo de domingo também quando não há procuras (ex.: procura automática desligada)
+                    self._manut = time.time()
+                    import manutencao
+                    db = monitor.abrir_bd(cfg())
+                    try:
+                        manutencao.copia_seguranca(db, cfg())
+                        manutencao.resumo_semanal(db, cfg())
+                    finally:
+                        db.close()
             except Exception:
                 traceback.print_exc()
             self.acordar.wait(15)
@@ -300,7 +310,15 @@ def resumo() -> dict:
         lidos = db.execute("SELECT COUNT(DISTINCT url) FROM precos WHERE quando>=?", (d1,)).fetchone()[0]
         por_nivel = dict(db.execute("SELECT nivel, COUNT(*) FROM alertas WHERE quando>=? GROUP BY nivel", (_iso(dias=7),)).fetchall())
         ultima_saude = db.execute("SELECT MAX(quando) FROM saude").fetchone()[0]
-        return {"produtos": n_prod, "lidos_24h": lidos, "avisos_7d": por_nivel, "ultima_leitura": ultima_saude}
+        from campanhas import lojas_em_campanha
+        from manutencao import ultima_copia
+        c = cfg()
+        camp = lojas_em_campanha(db, c)
+        n_ign = db.execute("SELECT COUNT(*) FROM ignorados").fetchone()[0]
+        return {"produtos": n_prod, "lidos_24h": lidos, "avisos_7d": por_nivel, "ultima_leitura": ultima_saude,
+                "campanha": ["todas as lojas (época de descontos)"] if "*" in camp else sorted(NOMES_LOJA_BD.get(l, l) for l in camp),
+                "ignorados": n_ign, "copia": ultima_copia(c),
+                "bot": {"ativo": BOT.ativo if BOT else False, "erro": BOT.erro if BOT else None}}
     finally:
         db.close()
 
@@ -310,11 +328,12 @@ def ofertas(dias: int = 14) -> list[dict]:
     try:
         linhas = db.execute(
             """SELECT a.url, a.quando, a.preco, a.motivo, a.nivel, a.pontuacao, a.razoes, a.preco_normal,
-                      p.loja, p.nome,
+                      a.confirmado, a.nota_confirmacao, a.minimo_30d, p.loja, p.nome,
                       (SELECT preco FROM precos WHERE url=a.url ORDER BY quando DESC LIMIT 1) AS agora,
                       (SELECT quando FROM precos WHERE url=a.url ORDER BY quando DESC LIMIT 1) AS lido
                FROM alertas a JOIN produtos p ON p.url = a.url
-               WHERE a.quando >= ? ORDER BY a.quando DESC LIMIT 600""",
+               WHERE a.quando >= ? AND a.url NOT IN (SELECT url FROM ignorados)
+               ORDER BY a.quando DESC LIMIT 600""",
             (_iso(dias=dias),),
         ).fetchall()
         vistos, out = set(), []
@@ -322,6 +341,8 @@ def ofertas(dias: int = 14) -> list[dict]:
             if r["url"] in vistos:  # só o aviso mais recente de cada produto
                 continue
             vistos.add(r["url"])
+            if r["confirmado"] == "diferente":  # a página do produto desmentiu a listagem
+                continue
             try:
                 razoes = json.loads(r["razoes"]) if r["razoes"] else []
             except ValueError:
@@ -331,6 +352,7 @@ def ofertas(dias: int = 14) -> list[dict]:
                 "nota": r["pontuacao"], "razoes": razoes, "normal": r["preco_normal"],
                 "loja": NOMES_LOJA_BD.get(r["loja"], r["loja"]), "nome": r["nome"] or r["url"],
                 "agora": r["agora"], "lido": r["lido"],
+                "confirmado": r["confirmado"], "nota_confirmacao": r["nota_confirmacao"], "minimo_30d": r["minimo_30d"],
             })
         return out
     finally:
@@ -357,6 +379,7 @@ def produto(url: str) -> dict:
             "url": url, "loja": NOMES_LOJA_BD.get(p["loja"], p["loja"]), "nome": p["nome"], "historico": hist,
             "minimo": min(precos) if precos else None, "maximo": max(precos) if precos else None,
             "mediana": median(precos) if precos else None, "outras_lojas": outras[:12],
+            "ignorado": db.execute("SELECT 1 FROM ignorados WHERE url=?", (url,)).fetchone() is not None,
         }
     finally:
         db.close()
@@ -465,6 +488,41 @@ def apagar_desejo(nome: str) -> bool:
     return False
 
 
+def ignorados() -> list[dict]:
+    db = bd()
+    try:
+        return [dict(url=u, nome=n or u, quando=q, loja=NOMES_LOJA_BD.get(l, l or "")) for u, n, q, l in db.execute(
+            "SELECT i.url, i.nome, i.quando, p.loja FROM ignorados i LEFT JOIN produtos p ON p.url=i.url ORDER BY i.quando DESC")]
+    finally:
+        db.close()
+
+
+def ignorar(url: str, ligar: bool = True) -> None:
+    db = bd()
+    try:
+        if ligar:
+            nome = (db.execute("SELECT nome FROM produtos WHERE url=?", (url,)).fetchone() or [url])[0]
+            db.execute("INSERT OR REPLACE INTO ignorados VALUES (?,?,?)", (url, nome, datetime.now().isoformat(timespec="seconds")))
+        else:
+            db.execute("DELETE FROM ignorados WHERE url=?", (url,))
+        db.commit()
+    finally:
+        db.close()
+    Cache.limpar()
+
+
+def manutencao_agora(o_que: str) -> dict:
+    import manutencao
+    db = monitor.abrir_bd(cfg())
+    try:
+        if o_que == "copia":
+            destino = manutencao.copia_seguranca(db, cfg(), forcar=True)
+            return {"ok": bool(destino), "pasta": str(destino or "")}
+        return {"ok": manutencao.resumo_semanal(db, cfg(), forcar=True)}
+    finally:
+        db.close()
+
+
 def lojas() -> list[dict]:
     c = cfg()
     desligadas = set(c.get("lojas_desligadas", []))
@@ -504,6 +562,11 @@ def definicoes() -> dict:
         "avisar_promocoes": c.get("avisar_promocoes", True),
         "pontuacao_minima_promocao": c.get("pontuacao_minima_promocao", 35),
         "sinal_de_vida_diario": c.get("sinal_de_vida_diario", True),
+        "confirmar_na_pagina": c.get("confirmar_na_pagina", True),
+        "resumo_semanal": c.get("resumo_semanal", True),
+        "copias_seguranca": c.get("copias_seguranca", True),
+        "pasta_copias": c.get("pasta_copias", ""),
+        "pasta_copias_efetiva": str(__import__("manutencao").pasta_copias(c)),
         "arranque_windows": _atalho_arranque().exists() if os.name == "nt" else False,
         "windows": os.name == "nt",
     }
@@ -520,7 +583,9 @@ def gravar_definicoes(d: dict) -> None:
     if "tamanhos" in d:
         t = d["tamanhos"] if isinstance(d["tamanhos"], list) else str(d["tamanhos"]).replace(",", " ").split()
         valores["tamanhos"] = [str(x).strip().upper() for x in t if str(x).strip()]
-    for k in ("procura_automatica", "avisar_promocoes", "sinal_de_vida_diario"):
+    if "pasta_copias" in d:
+        valores["pasta_copias"] = str(d["pasta_copias"]).strip()
+    for k in ("procura_automatica", "avisar_promocoes", "sinal_de_vida_diario", "confirmar_na_pagina", "resumo_semanal", "copias_seguranca"):
         if k in d:
             valores[k] = bool(d[k])
     for k, lo, hi in (("intervalo_eletronica_min", 20, 1440), ("intervalo_moda_min", 30, 2880), ("pontuacao_minima_promocao", 0, 100)):
@@ -681,6 +746,8 @@ class Pedido(BaseHTTPRequestHandler):
                 self._json(lojas())
             elif u.path == "/api/definicoes":
                 self._json(definicoes())
+            elif u.path == "/api/ignorados":
+                self._json(ignorados())
             elif u.path == "/api/registo":
                 self._json(list(MOTOR.linhas)[-250:] or _cauda_registo())
             else:
@@ -714,6 +781,13 @@ class Pedido(BaseHTTPRequestHandler):
                 self._json({"ok": True})
             elif u.path == "/api/desejos/apagar":
                 self._json({"ok": apagar_desejo(d["nome"])})
+            elif u.path == "/api/ignorar":
+                ignorar(d["url"], bool(d.get("ligar", True)))
+                self._json({"ok": True})
+            elif u.path == "/api/copia":
+                self._json(manutencao_agora("copia"))
+            elif u.path == "/api/semanal":
+                self._json(manutencao_agora("semanal"))
             elif u.path == "/api/telegram/testar":
                 self._json({"ok": testar_telegram()})
             elif u.path == "/api/sair":
@@ -735,6 +809,7 @@ def _cauda_registo() -> list[str]:
 
 
 SERVIDOR: ThreadingHTTPServer | None = None
+BOT = None
 
 
 def sair():
@@ -755,7 +830,7 @@ def ja_a_correr(porta: int) -> bool:
 
 
 def main():
-    global SERVIDOR
+    global SERVIDOR, BOT
     if "--instalar-atalhos" in sys.argv:
         instalar_atalhos()
         return
@@ -772,6 +847,10 @@ def main():
     SERVIDOR.daemon_threads = True
     print(f"{datetime.now():%d/%m %H:%M} Caça-Preços a correr em {url}")
     threading.Thread(target=MOTOR.ciclo, daemon=True).start()
+    from telegram_bot import BotTelegram
+    BOT = BotTelegram(cfg, lambda: monitor.abrir_bd(cfg()), MOTOR,
+                      lambda nome, procurar, preco: juntar_desejo(nome, procurar, preco), MOTOR.parar)
+    threading.Thread(target=BOT.correr, daemon=True).start()
     if not fundo and "--sem-janela" not in sys.argv:
         threading.Timer(0.6, abrir_janela, args=(url,)).start()
     try:

@@ -36,6 +36,7 @@ def formatar(a: Alerta) -> str:
             linhas.append(f"Preço de referência da loja: {p.preco_referencia:.2f} €")
         if p.nota:
             linhas.append(p.nota)
+        linhas += _linha_confirmacao(a)
         linhas.append(p.url.split("#")[0])
         return "\n".join(linhas)
     linhas = [f"🚨 Possível erro de preço: {loja}", p.nome]
@@ -49,13 +50,36 @@ def formatar(a: Alerta) -> str:
         linhas.append(f"Nota: {_estrelas(a.pontuacao)}")
         for r in (a.razoes or [])[:4]:
             linhas.append(f" • {r}")
-    if p.nota:
+    if p.nota and not (a.confirmado == "confirmado" and "confirm" in p.nota.lower()):
         linhas.append(p.nota)
+    linhas += _linha_confirmacao(a)
     linhas.append(p.url.split("#")[0])
     return "\n".join(linhas)
 
 
-def _enviar_texto(texto: str, cfg: dict, titulo: str, url_click: str | None = None, prioridade: str = "high") -> bool:
+def _linha_confirmacao(a: Alerta) -> list[str]:
+    if a.confirmado == "confirmado":
+        return [f"✅ Preço {a.nota_confirmacao}"]
+    if a.confirmado == "esgotado":
+        return ["⚠️ A página diz que está esgotado (pode voltar a qualquer momento)"]
+    if a.confirmado == "desconhecido":
+        return [f"❔ Não confirmado: {a.nota_confirmacao}"]
+    return []
+
+
+def _botoes_alerta(a: Alerta) -> list[list[dict]]:
+    """Botões por baixo de um aviso: abrir, silenciar, juntar aos desejos."""
+    linha1 = [{"text": "🛒 Abrir na loja", "url": a.produto.url.split("#")[0]}]
+    if not a.id:
+        return [linha1]
+    linha2 = [{"text": "🔕 Não me interessa", "callback_data": f"ign:{a.id}"}]
+    if a.nivel != "alvo":
+        linha2.append({"text": "⭐ Juntar aos desejos", "callback_data": f"des:{a.id}"})
+    return [linha1, linha2]
+
+
+def _enviar_texto(texto: str, cfg: dict, titulo: str, url_click: str | None = None, prioridade: str = "high",
+                  botoes: list[list[dict]] | None = None) -> bool:
     """Envia por Telegram e/ou ntfy. Devolve True se pelo menos um canal aceitou a mensagem."""
     entregue = False
     token = os.environ.get("TELEGRAM_BOT_TOKEN") or cfg.get("telegram_bot_token")
@@ -69,7 +93,8 @@ def _enviar_texto(texto: str, cfg: dict, titulo: str, url_click: str | None = No
         try:
             r = requests.post(
                 f"https://api.telegram.org/bot{token}/sendMessage",
-                json={"chat_id": chat, "text": texto, "disable_web_page_preview": True},
+                json={"chat_id": chat, "text": texto, "disable_web_page_preview": True,
+                      **({"reply_markup": {"inline_keyboard": botoes}} if botoes else {})},
                 timeout=20,
             )
             if r.ok:
@@ -107,7 +132,7 @@ def enviar(alertas: list[Alerta], cfg: dict) -> None:
     for a in alertas:
         texto = formatar(a)
         print(texto, "\n")
-        _enviar_texto(texto, cfg, "Preço errado?", a.produto.url.split("#")[0])
+        _enviar_texto(texto, cfg, "Preço errado?", a.produto.url.split("#")[0], botoes=_botoes_alerta(a))
 
 
 def enviar_resumo(promocoes: list[Alerta], cfg: dict) -> None:
@@ -118,14 +143,14 @@ def enviar_resumo(promocoes: list[Alerta], cfg: dict) -> None:
     promocoes = sorted(promocoes, key=lambda a: (a.pontuacao or 0, a.desconto or 0), reverse=True)
     mostradas = promocoes[: cfg.get("max_promocoes_resumo", 25)]
     blocos = []
-    for a in mostradas:
+    for i, a in enumerate(mostradas, 1):
         p = a.produto
         tam = f" [{p.tamanho}]" if p.tamanho else ""
         normal = a.preco_justo or a.preco_normal
         desc = 1 - p.preco / normal if normal else (a.desconto or 0)
         linhas = [
-            f"{_estrelas(a.pontuacao)}  -{desc:.0%} {NOMES_LOJA.get(p.loja, p.loja)}: {p.nome[:70]}{tam}",
-            f"   {p.preco:.2f} € (justo ~{normal:.2f} €)",
+            f"{i}. {_estrelas(a.pontuacao)}  -{desc:.0%} {NOMES_LOJA.get(p.loja, p.loja)}: {p.nome[:70]}{tam}",
+            f"   {p.preco:.2f} € (justo ~{normal:.2f} €)" + (" ✅" if a.confirmado == "confirmado" else ""),
         ]
         if a.razoes:
             linhas.append("   " + a.razoes[0][:110])
@@ -145,8 +170,14 @@ def enviar_resumo(promocoes: list[Alerta], cfg: dict) -> None:
             atual = ""
         atual += ("\n\n" if atual else "") + b
     partes.append(atual)
-    for parte in partes:
-        _enviar_texto(parte, cfg, "Promoções fortes", prioridade="default")
+    # Botões "🔕 n" (silenciar a promoção n) no fim da última mensagem
+    teclas = [{"text": f"🔕 {i}", "callback_data": f"ign:{a.id}"} for i, a in enumerate(mostradas, 1) if a.id]
+    teclado = [teclas[i:i + 5] for i in range(0, len(teclas), 5)]
+    if teclado:
+        partes[-1] += "\n\n🔕 n = não me interessa (não volta a avisar sobre esse produto)"
+    for j, parte in enumerate(partes):
+        ultimo = j == len(partes) - 1
+        _enviar_texto(parte, cfg, "Promoções fortes", prioridade="default", botoes=teclado if ultimo and teclado else None)
 
 
 def enviar_avaria(categoria: str, erro: str | None, cfg: dict) -> None:
@@ -174,3 +205,29 @@ def enviar_sinal_de_vida(estatisticas: dict, cfg: dict) -> None:
     texto = "\n".join(linhas)
     print(texto, "\n")
     _enviar_texto(texto, cfg, "Monitor ativo", prioridade="low")
+
+
+def enviar_resumo_semanal(d: dict, cfg: dict) -> bool:
+    """Domingo: o melhor da semana."""
+    linhas = ["📅 Resumo da semana",
+              f"Possíveis erros: {d['erros']}  ·  Promoções fortes: {d['promocoes']}  ·  Preços-alvo: {d['alvos']}"]
+    if d["descidas"]:
+        linhas.append("\n📉 Maiores descidas face ao mês anterior:")
+        for x in d["descidas"][:6]:
+            linhas.append(f"• -{x['desc']:.0%} {NOMES_LOJA.get(x['loja'], x['loja'])}: {x['nome'][:60]}\n"
+                          f"   {x['preco']:.2f} € (antes ~{x['antes']:.2f} €)  {x['url'].split('#')[0]}")
+    if d["melhores"]:
+        linhas.append("\n⭐ Melhores notas da semana:")
+        for x in d["melhores"]:
+            linhas.append(f"• {x['nota']}/100 {NOMES_LOJA.get(x['loja'], x['loja'])}: {x['nome'][:60]} — {x['preco']:.2f} €")
+    if d["desejos"]:
+        linhas.append("\n🎯 Desejos mais perto do alvo:")
+        for x in d["desejos"]:
+            estado = "NO ALVO" if x["falta"] <= 0 else f"faltam {x['falta']:.0%}"
+            linhas.append(f"• {x['desejo']}: {x['preco']:.2f} € na {NOMES_LOJA.get(x['loja'], x['loja'])} "
+                          f"(alvo {x['alvo']:.2f} €, {estado})")
+    if len(linhas) == 2:
+        linhas.append("Semana calma: nada de especial a assinalar.")
+    texto = "\n".join(linhas)[:4000]
+    print(texto, "\n")
+    return _enviar_texto(texto, cfg, "Resumo semanal", prioridade="low")

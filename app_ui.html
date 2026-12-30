@@ -98,6 +98,9 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .grafico circle{fill:var(--marca)}
 .stats{display:flex;gap:22px;flex-wrap:wrap;color:var(--suave);font-size:13px}.stats b{color:var(--texto)}
 .aviso{padding:12px 14px;border-radius:10px;background:var(--promo-2);color:var(--promo);margin:0 0 14px}
+.mini{display:block;margin:6px 0 0 auto;border:1px solid var(--linha);background:transparent;border-radius:8px;padding:2px 7px;cursor:pointer;opacity:.55;font-size:13px}
+.mini:hover{opacity:1}
+.tag.t-ok{background:var(--marca-2,#e3f4ec);color:var(--marca)}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--texto);color:var(--painel);padding:10px 16px;border-radius:10px;opacity:0;transition:.3s;pointer-events:none;z-index:20}
 .toast.ver{opacity:1}
 @media (max-width:760px){body{flex-direction:column}nav{width:auto;flex-direction:row;overflow:auto;padding:8px;border-right:0;border-bottom:1px solid var(--linha)}
@@ -179,19 +182,31 @@ function itemOferta(o) {
   return `<div class="item nv-${o.nivel}" data-url="${esc(o.url)}">
     <div class="nota">${nota}${o.nota != null ? '<small>/100</small>' : ''}</div>
     <div><div class="nome">${esc(o.nome)}</div>
-      <div class="meta"><span class="tag t-${o.nivel}">${NIVEL[o.nivel] || o.nivel}</span>${esc(o.loja)} · ${quando(o.quando)}${subiu ? ' · <span class="tag t-velho">já subiu para ' + eur(o.agora) + '</span>' : ''}</div>
+      <div class="meta"><span class="tag t-${o.nivel}">${NIVEL[o.nivel] || o.nivel}</span>${esc(o.loja)} · ${quando(o.quando)}${tagConf(o)}${subiu ? ' · <span class="tag t-velho">já subiu para ' + eur(o.agora) + '</span>' : ''}</div>
       <div class="razao">${esc((o.razoes && o.razoes[0]) || o.motivo)}</div></div>
-    <div class="preco"><b>${eur(o.preco)}</b>${normal ? `<s>${eur(normal)}</s><span class="desc">−${pct(desc)}</span>` : ''}</div></div>`;
+    <div class="preco"><b>${eur(o.preco)}</b>${normal ? `<s>${eur(normal)}</s><span class="desc">−${pct(desc)}</span>` : ''}
+      <button class="mini" data-ign="${esc(o.url)}" title="Não me interessa: não volta a avisar sobre este produto">🔕</button></div></div>`;
 }
-function ligarItens(raiz) { raiz.querySelectorAll('[data-url]').forEach(e => e.onclick = ev => { if (ev.target.closest('a')) return; abrirProduto(e.dataset.url); }); }
+const CONF = {confirmado: ['t-ok', '✓ confirmado na página'], esgotado: ['t-velho', 'esgotado'], desconhecido: ['t-velho', 'não confirmado']};
+function tagConf(o) { const c = CONF[o.confirmado]; return c ? ` · <span class="tag ${c[0]}" title="${esc(o.nota_confirmacao || '')}">${c[1]}</span>` : ''; }
+async function silenciar(url, ligar = true) { await api('ignorar', {url, ligar}); toast(ligar ? 'Silenciado: não volta a avisar sobre este produto' : 'Volta a avisar sobre este produto'); }
+function ligarItens(raiz) {
+  raiz.querySelectorAll('[data-ign]').forEach(b => b.onclick = async ev => { ev.stopPropagation(); await silenciar(b.dataset.ign);
+    const it = b.closest('.item'); if (it) it.remove(); if (cacheOfertas) cacheOfertas = cacheOfertas.filter(o => o.url !== b.dataset.ign); });
+  raiz.querySelectorAll('[data-url]').forEach(e => e.onclick = ev => { if (ev.target.closest('a,button')) return; abrirProduto(e.dataset.url); });
+}
 
 const VISTAS = {
   async inicio() {
     $('main').innerHTML = `<h1>Olá 👋</h1><p class="sub">O Caça-Preços procura preços sozinho e avisa-o no Telegram. Aqui vê tudo o que encontrou.</p>
-      <div class="painel estado" id="estado"></div><h2>Resumo</h2><div class="cartoes" id="cartoes"></div>
+      <div class="painel estado" id="estado"></div><div id="avisosInicio"></div><h2>Resumo</h2><div class="cartoes" id="cartoes"></div>
       <h2>Melhores oportunidades (7 dias)</h2><div class="lista" id="top"><div class="vazio">A carregar…</div></div>`;
     await atualizarEstado(); desenharEstado();
     const e = estado || {avisos_7d:{}};
+    const av = [];
+    if (e.campanha && e.campanha.length) av.push(`🏷️ <b>Época de descontos</b> em ${esc(e.campanha.join(', '))}: os limites subiram sozinhos para não encher o Telegram com descontos normais.`);
+    if (e.bot && e.bot.erro) av.push(`Botões do Telegram parados: ${esc(e.bot.erro)}`);
+    $('#avisosInicio').innerHTML = av.map(t => `<div class="aviso">${t}</div>`).join('');
     $('#cartoes').innerHTML = [[e.produtos, 'produtos vigiados'], [e.lidos_24h, 'preços lidos em 24 h'], [e.avisos_7d.erro || 0, 'possíveis erros (7 dias)'],
       [e.avisos_7d.promocao || 0, 'promoções (7 dias)'], [e.avisos_7d.alvo || 0, 'preços-alvo (7 dias)']]
       .map(([n, l]) => `<div class="cartao"><div class="n">${(n ?? 0).toLocaleString('pt-PT')}</div><div class="l">${l}</div></div>`).join('');
@@ -269,7 +284,15 @@ const VISTAS = {
       <label style="display:flex;gap:6px;align-items:center;color:var(--suave)"><input type="checkbox" id="dRoupa"> roupa</label>
       <button class="btn" id="dJuntar">Juntar</button></div></div>
       <div class="filtros"><input id="dFiltro" placeholder="Filtrar a lista…" style="flex:1"></div>
-      <div class="painel" style="overflow:auto"><table><thead><tr><th>Desejo</th><th class="n">Alvo</th><th class="n">Habitual (mediana)</th><th>Melhor preço agora</th><th></th></tr></thead><tbody id="dLista"><tr><td colspan="5" class="vazio">A calcular…</td></tr></tbody></table></div>`;
+      <div class="painel" style="overflow:auto"><table><thead><tr><th>Desejo</th><th class="n">Alvo</th><th class="n">Habitual (mediana)</th><th>Melhor preço agora</th><th></th></tr></thead><tbody id="dLista"><tr><td colspan="5" class="vazio">A calcular…</td></tr></tbody></table></div>
+      <h2>Silenciados 🔕</h2><p class="sub">Produtos de que disse "não me interessa" (na app ou no Telegram): o preço continua a ser lido, mas não há avisos.</p>
+      <div class="painel" style="overflow:auto"><table><tbody id="sLista"><tr><td class="vazio">A carregar…</td></tr></tbody></table></div>`;
+    const desenharSil = async () => { const ig = await api('ignorados');
+      $('#sLista').innerHTML = ig.map(i => `<tr><td data-url="${esc(i.url)}" style="cursor:pointer">${esc(i.nome)}<br><span style="color:var(--fraco);font-size:12px">${esc(i.loja)} · desde ${quando(i.quando)}</span></td>
+        <td style="width:1%"><button class="btn sec" data-voltar="${esc(i.url)}">Voltar a avisar</button></td></tr>`).join('') || '<tr><td class="vazio">Nenhum produto silenciado.</td></tr>';
+      ligarItens($('#sLista'));
+      $('#sLista').querySelectorAll('[data-voltar]').forEach(b => b.onclick = async () => { await silenciar(b.dataset.voltar, false); desenharSil(); }); };
+    desenharSil();
     $('#dJuntar').onclick = async () => {
       const nome = $('#dNome').value.trim(), preco = parseFloat($('#dPreco').value);
       if (!nome || !(preco > 0)) { toast('Ponha o nome e o preço máximo'); return; }
@@ -314,7 +337,8 @@ const VISTAS = {
       <h2>Telegram</h2><div class="painel form">
         <label>Token do bot</label><input id="tok" type="password" placeholder="${d.telegram_token_fim ? '••••••••' + esc(d.telegram_token_fim) + ' (deixe vazio para manter)' : 'cole o token do @BotFather'}">
         <label>Chat ID</label><input id="chat" value="${esc(d.telegram_chat_id)}">
-        <label></label><div><button class="btn sec" id="testar">Enviar mensagem de teste</button></div></div>
+        <label></label><div><button class="btn sec" id="testar">Enviar mensagem de teste</button></div>
+        <div class="ajuda">Botões e comandos (/estado, /procurar, /roupa, /ofertas, /semana): ${estado && estado.bot && estado.bot.ativo ? '<b style="color:var(--marca)">a funcionar</b>' : 'a ligar…'}${estado && estado.bot && estado.bot.erro ? ' — ' + esc(estado.bot.erro) : ''}</div></div>
       <h2>Procura automática</h2><div class="painel form">
         <label>Procurar sozinho</label><label class="interruptor"><input type="checkbox" id="auto" ${d.procura_automatica ? 'checked' : ''}><span></span></label>
         <label>Eletrónica de quanto em quanto</label><select id="iE">${[30, 60, 90, 120, 180, 360].map(m => `<option value="${m}" ${m == d.intervalo_eletronica_min ? 'selected' : ''}>${m < 60 ? m + ' min' : m / 60 + ' h'}</option>`).join('')}</select>
@@ -325,7 +349,17 @@ const VISTAS = {
         <label>Resumo de promoções</label><label class="interruptor"><input type="checkbox" id="promo" ${d.avisar_promocoes ? 'checked' : ''}><span></span></label>
         <label>Nota mínima das promoções</label><input id="nota" type="number" min="0" max="100" value="${d.pontuacao_minima_promocao}" style="width:100px">
         <div class="ajuda">Promoções abaixo desta nota (0–100) não são enviadas. Suba para receber menos.</div>
-        <label>Mensagem diária "ativo"</label><label class="interruptor"><input type="checkbox" id="vida" ${d.sinal_de_vida_diario ? 'checked' : ''}><span></span></label></div>
+        <label>Mensagem diária "ativo"</label><label class="interruptor"><input type="checkbox" id="vida" ${d.sinal_de_vida_diario ? 'checked' : ''}><span></span></label>
+        <label>Confirmar na página</label><label class="interruptor"><input type="checkbox" id="conf" ${d.confirmar_na_pagina ? 'checked' : ''}><span></span></label>
+        <div class="ajuda">Antes de avisar, abre a página do produto e confirma o preço, o stock e o "mínimo dos últimos 30 dias" que a loja mostra. Tira os falsos alarmes.</div>
+        <label>Resumo semanal (domingo)</label><div><label class="interruptor"><input type="checkbox" id="sem" ${d.resumo_semanal ? 'checked' : ''}><span></span></label>
+          <button class="btn sec" id="semAgora" style="margin-left:10px">Enviar agora</button></div></div>
+      <h2>Cópias de segurança</h2><div class="painel form">
+        <label>Cópia diária</label><label class="interruptor"><input type="checkbox" id="cop" ${d.copias_seguranca ? 'checked' : ''}><span></span></label>
+        <label>Pasta</label><input id="pcop" value="${esc(d.pasta_copias)}" placeholder="${esc(d.pasta_copias_efetiva)}">
+        <div class="ajuda">Vazio = ${esc(d.pasta_copias_efetiva)}. Guarda a base de dados (histórico de preços), os desejos e as definições; ficam as últimas 14 cópias.
+          ${estado && estado.copia && estado.copia.ultima ? `Última cópia: ${esc(estado.copia.ultima)}.` : 'Ainda não há cópias.'}</div>
+        <label></label><div><button class="btn sec" id="copAgora">Fazer cópia agora</button></div></div>
       <h2>Roupa</h2><div class="painel form">
         <label>Avisos de roupa de</label><select id="gen">${[['homem', 'Homem'], ['mulher', 'Mulher'], ['ambos', 'Ambos']].map(([v, l]) => `<option value="${v}" ${v === d.genero ? 'selected' : ''}>${l}</option>`).join('')}</select>
         <label>Tamanhos</label><input id="tam" value="${esc(d.tamanhos.join(' '))}">
@@ -334,11 +368,14 @@ const VISTAS = {
     $('#gravar').onclick = async () => {
       const novo = {telegram_chat_id: $('#chat').value, procura_automatica: $('#auto').checked, intervalo_eletronica_min: +$('#iE').value,
         intervalo_moda_min: +$('#iM').value, avisar_promocoes: $('#promo').checked, pontuacao_minima_promocao: +$('#nota').value,
-        sinal_de_vida_diario: $('#vida').checked, genero: $('#gen').value, tamanhos: $('#tam').value};
+        sinal_de_vida_diario: $('#vida').checked, genero: $('#gen').value, tamanhos: $('#tam').value,
+        confirmar_na_pagina: $('#conf').checked, resumo_semanal: $('#sem').checked, copias_seguranca: $('#cop').checked, pasta_copias: $('#pcop').value};
       if ($('#tok').value.trim()) novo.telegram_bot_token = $('#tok').value.trim();
       if ($('#arr')) novo.arranque_windows = $('#arr').checked;
       try { await api('definicoes', novo); toast('Gravado'); VISTAS.definicoes(); } catch (e) { toast('Erro: ' + e.message); }
     };
+    $('#copAgora').onclick = async () => { const r = await api('copia', {}); toast(r.ok ? 'Cópia feita em ' + r.pasta : 'A cópia falhou: veja o registo'); };
+    $('#semAgora').onclick = async () => { const r = await api('semanal', {}); toast(r.ok ? 'Resumo enviado: veja o Telegram' : 'Não foi enviado: confira o Telegram'); };
     $('#testar').onclick = async () => { $('#testar').disabled = true; const r = await api('telegram/testar', {}); $('#testar').disabled = false;
       toast(r.ok ? 'Mensagem entregue: veja o Telegram' : 'Não foi entregue: confira o token e o chat ID (e grave primeiro)'); };
     $('#sair').onclick = async () => { if (!confirm('Fechar o Caça-Preços? Deixa de procurar preços até o voltar a abrir.')) return;
@@ -361,7 +398,8 @@ async function abrirProduto(url) {
   if (!p.nome) { $('#modal').innerHTML = '<button class="fechar" onclick="fecharModal()">×</button><div class="vazio">Sem dados deste produto.</div>'; return; }
   const h = p.historico, atual = h.length ? h[h.length - 1].preco : null;
   $('#modal').innerHTML = `<button class="fechar" onclick="fecharModal()">×</button><h3>${esc(p.nome)}</h3>
-    <div class="sub" style="margin:0">${esc(p.loja)} · ${h.length} leituras · <a href="${esc(p.url)}" target="_blank">abrir na loja ↗</a></div>
+    <div class="sub" style="margin:0">${esc(p.loja)} · ${h.length} leituras · <a href="${esc(p.url)}" target="_blank">abrir na loja ↗</a> ·
+      <a href="#" onclick="silenciar(${esc(JSON.stringify(p.url))}${p.ignorado ? ', false' : ''}); fecharModal(); return false">${p.ignorado ? 'voltar a avisar' : '🔕 não me interessa'}</a></div>
     ${grafico(h)}
     <div class="stats"><span>Agora <b>${eur(atual)}</b></span><span>Mais baixo <b>${eur(p.minimo)}</b></span><span>Habitual <b>${eur(p.mediana)}</b></span><span>Mais alto <b>${eur(p.maximo)}</b></span></div>
     ${p.outras_lojas.length ? `<h2>O mesmo modelo noutras lojas</h2><table><tbody>${p.outras_lojas.map(o => `<tr><td>${esc(o.loja)}</td><td>${esc(o.nome)}</td><td class="n"><a href="${esc(o.url)}" target="_blank">${eur(o.preco)}</a></td></tr>`).join('')}</tbody></table>` : ''}`;

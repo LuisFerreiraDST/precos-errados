@@ -17,6 +17,10 @@ class Alerta:
     pontuacao: int | None = None   # 0-100: quão boa é a oportunidade, juntando todas as provas
     razoes: list[str] | None = None
     preco_justo: float | None = None
+    id: int | None = None                 # linha na tabela alertas (botões do Telegram)
+    confirmado: str | None = None         # confirmar.Confirmacao.estado
+    nota_confirmacao: str | None = None
+    minimo_30d: float | None = None       # "mínimo dos últimos 30 dias" declarado pela loja
 
     @property
     def desconto(self) -> float | None:
