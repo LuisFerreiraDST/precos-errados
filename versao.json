@@ -1,7 +1,7 @@
 {
-  "versao": "2.0.1",
-  "notas": "corrige a gravação de preços; Telegram com /preco, /desejos e fila sem ligação; Coolmod e Sport Zone; histórico mais longo",
+  "versao": "2.0.2",
+  "notas": "mais 5 lojas portuguesas de informática (Inforpor, PCMontagens, Alientech, Redcomputer, König)",
   "instalador": "https://github.com/LuisFerreiraDST/precos-errados/raw/downloads/Caca-Precos-Setup.exe",
-  "sha256": "c4917b771f60f353dede8990d15a7daa769bb82360ab6fb147e84dca87b5694d",
+  "sha256": "c876ac3a867ed454a26e902fa0723625b823ac74fc12b20b8ee7249c6dfc5e66",
   "zip": "https://codeload.github.com/LuisFerreiraDST/precos-errados/zip/refs/heads/main"
 }
