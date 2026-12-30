@@ -170,6 +170,7 @@ preco_maximo = 79
 [[desejo]]
 nome = "Logitech G Pro X 2"   # hoje 168–191 €
 procurar = ["pro x 2 lightspeed", "g pro x 2"]
+excluir = "superlight|rat[oó]n|rato|mouse|teclado|keyboard"   # são os auscultadores, não o rato
 preco_maximo = 119
 
 [[desejo]]

@@ -12,6 +12,7 @@ Comandos:
 """
 from __future__ import annotations
 
+import historico as historia  # resumo diário (o nome "historico" é usado para listas de preços)
 import argparse
 import json
 import os
@@ -68,7 +69,7 @@ CONFIG_PADRAO = {
     "min_dias_mediana_modelo": 3,     # ou dias de mediana guardada (tabela estatisticas) para comparar
     "horas_validade_modelo": 48,      # só conta preços lidos nas últimas 48 h
     # Aviso de avaria: categoria que passou a dar 0 produtos (a loja mudou o site ou bloqueou)
-    "dias_historico": 60,             # leituras mais antigas são apagadas
+    "dias_historico": 365,            # leituras completas guardadas 1 ano (o resumo diário fica 3 anos)
     "avisar_avarias": True,
     "sinal_de_vida_diario": True,
     # Lista de desejos: alvo automático = mediana de 30 dias (todas as lojas) menos o desconto
@@ -131,6 +132,8 @@ def carregar_config(caminho: Path) -> dict:
     cfg = dict(CONFIG_PADRAO)
     if caminho.exists():
         cfg.update(tomllib.loads(caminho.read_text(encoding="utf-8")))
+    # Configurações antigas tinham 60 dias: o histórico passou a guardar-se pelo menos 1 ano
+    cfg["dias_historico"] = max(int(cfg.get("dias_historico", 365)), 365)
     return cfg
 
 
@@ -171,8 +174,7 @@ def abrir_bd(cfg: dict) -> sqlite3.Connection:
         if col not in col_alertas:
             db.execute(f"ALTER TABLE alertas ADD COLUMN {col} {tipo}")
     db.execute("CREATE INDEX IF NOT EXISTS i_modelo ON produtos(modelo)")
-    import historico
-    historico.criar(db)
+    historia.criar(db)
     return db
 
 
@@ -335,8 +337,7 @@ def registar(
     limite = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
     if not ultimo or abs(ultimo[0] - p.preco) >= 0.01 or ultimo[1] < limite:
         db.execute("INSERT INTO precos VALUES (?,?,?,?)", (url, agora(), p.preco, p.preco_referencia))
-    import historico
-    historico.guardar(db, url, p.preco)
+    historia.guardar(db, url, p.preco)
     if stats is not None and historico:
         c = stats.setdefault(p.loja, [0, 0])
         c[0] += 1
@@ -348,7 +349,7 @@ def registar(
     for a in avaliar(p, historico, outros, cfg, irmaos, oficial, mesmo_modelo):
         horas = cfg["horas_entre_alertas_repetidos"] if a.nivel == "erro" else cfg["horas_entre_promocoes_repetidas"]
         if not ja_avisado(db, url, p.preco, horas):
-            historico.ajustar(a, historico.resumo_ano(db, url))
+            historia.ajustar(a, historia.resumo_ano(db, url))
             if a.nivel == "promocao" and (a.pontuacao or 0) < cfg.get("pontuacao_minima_promocao", 35):
                 continue
             cur = db.execute(
@@ -358,6 +359,17 @@ def registar(
             a.id = cur.lastrowid
             return [a]
     return []
+
+
+def guardar_preco(db: sqlite3.Connection, p: Produto) -> None:
+    """Guarda só o preço (sem avaliar nem avisar): esgotados, outros tamanhos, outro género."""
+    db.execute("INSERT OR IGNORE INTO produtos(url, loja, criado) VALUES (?,?,?)", (p.url, p.loja, agora()))
+    db.execute("UPDATE produtos SET nome=?, ean=COALESCE(?, ean) WHERE url=?", (p.nome, p.ean, p.url))
+    ultimo = db.execute("SELECT preco, quando FROM precos WHERE url=? ORDER BY quando DESC LIMIT 1", (p.url,)).fetchone()
+    limite = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
+    if not ultimo or abs(ultimo[0] - p.preco) >= 0.01 or ultimo[1] < limite:
+        db.execute("INSERT INTO precos VALUES (?,?,?,?)", (p.url, agora(), p.preco, p.preco_referencia))
+    historia.guardar(db, p.url, p.preco)
 
 
 def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list[str] | None) -> None:
@@ -428,6 +440,7 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
             if c["nome"].lower().startswith("moda"):
                 cfg_cat.update({k[len("moda_"):]: v for k, v in cfg.items() if k.startswith("moda_")})
             todos: list[Produto] = []
+            guardados_sem_aviso = 0
             erro_cat = None
             usados = bool(re.search(r"outlet|segunda m[aã]o|recondicionad|reacondicionad|usad", c["nome"], re.I))
             try:
@@ -449,11 +462,11 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
                 grupos.setdefault(chave_grupo(p), []).append(p)
 
             for p in todos:
-                if not p.disponivel:
-                    continue
-                if p.tamanho is not None and not tamanho_serve(p.tamanho, cfg["tamanhos"]):
-                    continue
-                if not genero_serve(p.genero, cfg.get("genero", "ambos")):
+                # Esgotados, tamanhos que não servem e roupa do outro género: guarda o preço (histórico), não avisa
+                if (not p.disponivel or (p.tamanho is not None and not tamanho_serve(p.tamanho, cfg["tamanhos"]))
+                        or not genero_serve(p.genero, cfg.get("genero", "ambos"))):
+                    guardar_preco(db, p)
+                    guardados_sem_aviso += 1
                     continue
                 irmaos = [o.preco for o in grupos[chave_grupo(p)] if o is not p and o.url != p.url]
                 if usados:
@@ -482,6 +495,8 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
             db.commit()
             lidos += n
             print(f"  {c['nome']}: {n} produtos", flush=True)
+            if guardados_sem_aviso:
+                print(f"    (+{guardados_sem_aviso} esgotados ou de outros tamanhos: preço guardado, sem aviso)", flush=True)
             if not todos and cfg.get("avisar_avarias"):
                 verificar_avaria(db, c["nome"], erro_cat, cfg)
 
@@ -661,8 +676,7 @@ def limpar(db: sqlite3.Connection, cfg: dict) -> None:
         db.execute(f"DELETE FROM {tabela} WHERE quando < ?", (desde,))
     ano = (datetime.now(timezone.utc) - timedelta(days=365)).date().isoformat()
     db.execute("DELETE FROM estatisticas WHERE dia < ?", (ano,))
-    import historico
-    historico.limpar(db)
+    historia.limpar(db)
     db.commit()
 
 

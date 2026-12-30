@@ -39,7 +39,8 @@ def palavras_chave(nome: str, maximo: int = 6) -> str:
 
 
 class BotTelegram:
-    def __init__(self, cfg_fn, bd_fn, motor, juntar_desejo, parar):
+    def __init__(self, cfg_fn, bd_fn, motor, juntar_desejo, parar, extras: dict | None = None):
+        self.extras = extras or {}   # funções da app: pesquisa, desejos, lojas
         self.cfg_fn = cfg_fn
         self.bd_fn = bd_fn
         self.motor = motor
@@ -58,9 +59,21 @@ class BotTelegram:
         r = requests.post(f"https://api.telegram.org/bot{token}/{metodo}", json=dados, timeout=70)
         return r.json() if r.headers.get("content-type", "").startswith("application/json") else {"ok": False}
 
-    def _responder(self, texto: str):
+    def _responder(self, texto: str, botoes: list | None = None):
         _, chat = self._cred()
-        self._api("sendMessage", chat_id=chat, text=texto[:4000], disable_web_page_preview=True)
+        dados = dict(chat_id=chat, text=texto[:4000], disable_web_page_preview=True)
+        if botoes:
+            dados["reply_markup"] = {"inline_keyboard": botoes}
+        self._api("sendMessage", **dados)
+
+    def _menu(self):
+        """Lista de comandos que o Telegram mostra ao escrever "/"."""
+        cmds = [("preco", "procurar o preço de um produto em todas as lojas"), ("ofertas", "as melhores das últimas 24 h"),
+                ("desejos", "a lista de desejos e o melhor preço de cada"), ("desejo", "juntar: /desejo 120 superlight 2"),
+                ("estado", "o que a app está a fazer"), ("procurar", "procurar eletrónica agora"), ("roupa", "procurar roupa agora"),
+                ("parar", "parar a procura em curso"), ("lojas", "lojas a funcionar"), ("silenciados", "produtos silenciados"),
+                ("semana", "resumo da semana"), ("ajuda", "ajuda")]
+        self._api("setMyCommands", commands=[{"command": c, "description": d} for c, d in cmds])
 
     # ------------------------------------------------------------------ ciclo
     def correr(self):
@@ -68,6 +81,7 @@ class BotTelegram:
             offset = int(OFFSET.read_text().strip())
         except (OSError, ValueError):
             offset = 0
+        menu_feito = False
         while not self.parar.is_set():
             token, chat = self._cred()
             if not token or not chat:
@@ -83,6 +97,11 @@ class BotTelegram:
                     self.parar.wait(60)
                     continue
                 self.ativo, self.erro = True, None
+                if not menu_feito:
+                    self._menu()
+                    menu_feito = True
+                from notificar import reenviar_pendentes
+                reenviar_pendentes(self.cfg_fn())  # avisos que falharam (sem internet) seguem agora
                 for u in r.get("result", []):
                     offset = max(offset, u["update_id"] + 1)
                     try:
@@ -111,9 +130,14 @@ class BotTelegram:
         m = u.get("message") or {}
         if str(m.get("chat", {}).get("id")) != chat:
             return  # outras pessoas a falar com o bot: ignorar
-        cmd = (m.get("text") or "").strip().split()[0].split("@")[0].lower() if m.get("text") else ""
-        if cmd:
-            self.comando(cmd)
+        texto = (m.get("text") or "").strip()
+        if not texto:
+            return
+        partes = texto.split(maxsplit=1)
+        if partes[0].startswith("/"):
+            self.comando(partes[0].split("@")[0].lower(), partes[1] if len(partes) > 1 else "")
+        else:
+            self.comando("/preco", texto)  # texto solto = procurar esse produto
 
     # ------------------------------------------------------------------ botões
     def botao(self, dados: str) -> str:
@@ -121,6 +145,14 @@ class BotTelegram:
         if not ident.isdigit():
             return "Botão desconhecido"
         db = self.bd_fn()
+        if acao == "vol":
+            try:
+                r = db.execute("SELECT nome FROM ignorados WHERE rowid=?", (int(ident),)).fetchone()
+                db.execute("DELETE FROM ignorados WHERE rowid=?", (int(ident),))
+                db.commit()
+                return f"🔔 Volta a avisar: {(r[0] if r else '')[:120]}"
+            finally:
+                db.close()
         try:
             r = db.execute("SELECT a.url, a.preco, p.nome FROM alertas a JOIN produtos p ON p.url=a.url WHERE a.rowid=?",
                            (int(ident),)).fetchone()
@@ -141,8 +173,21 @@ class BotTelegram:
         return "Botão desconhecido"
 
     # ------------------------------------------------------------------ comandos
-    def comando(self, cmd: str):
-        if cmd in ("/procurar", "/eletronica"):
+    def comando(self, cmd: str, arg: str = ""):
+        if cmd == "/preco":
+            self._responder(self._preco(arg) if arg.strip() else "Escreva o que procura, ex.: /preco rtx 5070\n(ou só o nome, sem comando)")
+        elif cmd == "/desejo":
+            self._responder(self._juntar_desejo(arg))
+        elif cmd == "/desejos":
+            self._responder(self._desejos())
+        elif cmd == "/lojas":
+            self._responder(self._lojas())
+        elif cmd == "/silenciados":
+            self._silenciados()
+        elif cmd in ("/parar", "/cancelar"):
+            self.motor.cancelar()
+            self._responder("⏹ Procura parada.")
+        elif cmd in ("/procurar", "/eletronica"):
             ok = self.motor.pedir("eletronica")
             self._responder("🔎 Procura de eletrónica iniciada." if ok else "Já há uma procura de eletrónica em curso ou na fila.")
         elif cmd == "/roupa":
@@ -174,6 +219,10 @@ class BotTelegram:
         elif cmd in ("/ajuda", "/start", "/help"):
             self._responder(
                 "Caça-Preços — comandos:\n"
+                "/preco rtx 5070 – preço atual em todas as lojas (ou escreva só o nome)\n"
+                "/desejos – lista de desejos e o melhor preço agora\n"
+                "/desejo 120 superlight 2 – juntar à lista (alvo automático)\n"
+                "/lojas – lojas a funcionar · /silenciados · /parar\n"
                 "/estado – o que a app está a fazer\n"
                 "/procurar – procurar eletrónica agora\n"
                 "/roupa – procurar roupa agora\n"
@@ -197,3 +246,76 @@ class BotTelegram:
             return "Nada de especial nas últimas 24 h."
         return "⭐ Melhores das últimas 24 h:\n\n" + "\n\n".join(
             f"{n}/100 · {pr:.2f} € · {(nome or '')[:70]}\n{u.split('#')[0]}" for nome, pr, n, u in linhas)
+
+    # ------------------------------------------------------------------ respostas
+    def _preco(self, termo: str) -> str:
+        f = self.extras.get("pesquisa")
+        if not f:
+            return "Pesquisa indisponível."
+        r = f(termo)[:10]
+        if not r:
+            return f"Não encontrei \"{termo}\" nas lojas lidas. Tente menos palavras (ex.: \"superlight 2\")."
+        linhas = [f"🔎 {termo} — {len(r)} mais baratos agora:"]
+        for p in r:
+            minimo = p.get("minimo")
+            extra = f" (mín. 30 dias {minimo:.2f} €)" if minimo and minimo < p["agora"] - 0.01 else " (o mais baixo do mês)"
+            linhas.append(f"\n{p['agora']:.2f} € · {p['loja']}{extra}\n{p['nome'][:80]}\n{p['url'].split('#')[0]}")
+        return "\n".join(linhas)
+
+    def _juntar_desejo(self, arg: str) -> str:
+        m = re.search(r"(\d+(?:[.,]\d{1,2})?)\s*€?", arg)
+        nome = re.sub(r"(\d+(?:[.,]\d{1,2})?)\s*€?", "", arg, count=1).strip(" -,") if m else arg.strip()
+        if not m or not nome:
+            return "Use: /desejo 120 superlight 2   (preço máximo e nome; o alvo passa a automático com o histórico)"
+        preco = float(m.group(1).replace(",", "."))
+        self.juntar_desejo(nome[:70], palavras_chave(nome) or nome, preco)
+        return f"⭐ Juntado: {nome} (até {preco:.2f} €; depois o alvo passa a ser calculado com os preços de todas as lojas)"
+
+    def _desejos(self) -> str:
+        f = self.extras.get("desejos")
+        if not f:
+            return "Indisponível."
+        lista = f()
+        if not lista:
+            return "A lista de desejos está vazia. Junte com /desejo 120 superlight 2"
+        def chave(d):
+            m = d.get("melhor")
+            return (0 if m and m["preco"] <= d["alvo"] else 1, (m["preco"] / d["alvo"]) if m and d["alvo"] else 9)
+        linhas = ["🎯 Lista de desejos (mais perto do alvo primeiro):"]
+        for d in sorted(lista, key=chave)[:25]:
+            m = d.get("melhor")
+            if m:
+                estado = "🎯 NO ALVO" if m["preco"] <= d["alvo"] else f"faltam {m['preco'] - d['alvo']:.0f} €"
+                linhas.append(f"• {d['nome']}: {m['preco']:.2f} € na {m['loja']} (alvo {d['alvo']:.0f} €, {estado})")
+            else:
+                linhas.append(f"• {d['nome']}: ainda não visto (alvo {d['alvo']:.0f} €)")
+        return "\n".join(linhas)
+
+    def _lojas(self) -> str:
+        f = self.extras.get("lojas")
+        if not f:
+            return "Indisponível."
+        linhas = ["🏬 Lojas (categorias com produtos na última leitura):"]
+        for l in f():
+            if not l["ligada"]:
+                linhas.append(f"⚪ {l['nome']}: desligada")
+            elif not l["lidas"]:
+                linhas.append(f"⚪ {l['nome']}: ainda não lida")
+            else:
+                ic = "🟢" if l["ok"] == len(l["categorias"]) else ("🟡" if l["ok"] else "🔴")
+                linhas.append(f"{ic} {l['nome']}: {l['ok']}/{len(l['categorias'])} · {l['produtos']} preços")
+        return "\n".join(linhas)
+
+    def _silenciados(self):
+        db = self.bd_fn()
+        try:
+            linhas = db.execute("SELECT rowid, nome FROM ignorados ORDER BY quando DESC LIMIT 20").fetchall()
+        finally:
+            db.close()
+        if not linhas:
+            self._responder("Não há produtos silenciados.")
+            return
+        texto = "🔕 Silenciados (carregue em 🔔 n para voltar a avisar):\n" + "\n".join(
+            f"{i}. {(n or '')[:70]}" for i, (_, n) in enumerate(linhas, 1))
+        teclas = [{"text": f"🔔 {i}", "callback_data": f"vol:{rid}"} for i, (rid, _) in enumerate(linhas, 1)]
+        self._responder(texto, [teclas[i:i + 5] for i in range(0, len(teclas), 5)])

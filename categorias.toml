@@ -531,6 +531,56 @@ filtro = "dualsense|xbox|8bitdo|razer|scuf|gamesir|nacon|pdp|logitech"
 max_paginas = 3
 preco_minimo = 15
 
+# ------------------------------------------------------- Coolmod (Espanha, informática e gaming)
+# Leitor próprio (marcas.py): o preço vem partido em euros e cêntimos. Envia para Portugal.
+[[categoria]]
+nome = "Coolmod - Placas gráficas"
+url = "https://www.coolmod.com/tarjetas-graficas/"
+max_paginas = 3
+
+[[categoria]]
+nome = "Coolmod - Monitores"
+url = "https://www.coolmod.com/perifericos-monitores/"
+max_paginas = 2
+
+[[categoria]]
+nome = "Coolmod - Ratos"
+url = "https://www.coolmod.com/perifericos-ratones/"
+max_paginas = 2
+
+[[categoria]]
+nome = "Coolmod - Teclados"
+url = "https://www.coolmod.com/perifericos-teclados/"
+max_paginas = 2
+
+[[categoria]]
+nome = "Coolmod - Auscultadores"
+url = "https://www.coolmod.com/perifericos-auriculares/"
+max_paginas = 2
+
+[[categoria]]
+nome = "Coolmod - Memória RAM"
+url = "https://www.coolmod.com/componentes-pc-memorias-ram/"
+max_paginas = 2
+
+[[categoria]]
+nome = "Coolmod - SSD"
+url = "https://www.coolmod.com/componentes-pc-discos-ssd/"
+max_paginas = 2
+
+# ------------------------------------------------------- Sport Zone (sapatilhas e promoções de homem)
+# Lida pelos dados estruturados. Não mostra o preço riscado na listagem: os avisos vêm do histórico.
+# Os tamanhos não aparecem na listagem: confirme o 40/41 na página.
+[[categoria]]
+nome = "Moda - Sport Zone - Sapatilhas homem"
+url = "https://www.sprintersports.com/pt/calcado-homem"
+max_paginas = 1
+
+[[categoria]]
+nome = "Moda - Sport Zone - Promoções homem"
+url = "https://www.sprintersports.com/pt/promocoes-homem"
+max_paginas = 1
+
 # ------------------------------------------- Lojas oficiais das marcas (marcas.py)
 # Logitech G: loja espanhola, em euros (inclui recondicionados certificados).
 # Samsung Portugal: dados estruturados da página. Corsair bloqueia; HyperX só vende em dólares.

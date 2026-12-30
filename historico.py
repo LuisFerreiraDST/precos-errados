@@ -1,7 +1,7 @@
 """
 Histórico longo: um resumo por dia de cada produto (mínimo, máximo e último preço),
-guardado durante 400 dias. As leituras completas continuam a ser apagadas ao fim de
-`dias_historico` (60), mas este resumo fica e serve para:
+guardado durante 3 anos. As leituras completas ficam `dias_historico` (365 dias) e este
+resumo fica mais tempo. Serve para:
 
 - saber se um preço é o mais baixo dos últimos 12 meses;
 - avisar quando o produto já esteve mais barato noutra altura do ano;
@@ -32,7 +32,7 @@ def guardar(db, url: str, preco: float) -> None:
                       maximo=MAX(maximo, excluded.maximo), ultimo=excluded.ultimo""", (url, dia, preco, preco, preco))
 
 
-def limpar(db, dias: int = 400) -> None:
+def limpar(db, dias: int = 1100) -> None:
     db.execute("DELETE FROM precos_dia WHERE dia < ?", ((datetime.now(timezone.utc) - timedelta(days=dias)).date().isoformat(),))
 
 

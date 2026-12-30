@@ -279,10 +279,13 @@ def listar(nav: Navegador, url: str, max_paginas: int, pausa: float) -> Iterator
     elif "amazon." in host:
         from moda import listar_amazon
         yield from listar_amazon(nav, url, max_paginas, pausa)
+    elif "coolmod" in host:
+        from marcas import listar_coolmod
+        yield from listar_coolmod(nav, url, max_paginas, pausa)
     elif "logitech" in host:
         from marcas import listar_logitech
         yield from listar_logitech(nav, url, max_paginas, pausa)
-    elif any(h in host for h in ("pcdiga", "pccomponentes", "chip7", "novoatalho", "samsung.com")):
+    elif any(h in host for h in ("pcdiga", "pccomponentes", "chip7", "novoatalho", "samsung.com", "sprintersports", "alternate.es")):
         from tentativa import listar_tentativa
         yield from listar_tentativa(nav, url, max_paginas, pausa)
     else:

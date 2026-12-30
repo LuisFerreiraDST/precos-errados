@@ -47,7 +47,7 @@ as estatísticas (sem o token nem o chat do Telegram). Mande-mo e eu ajusto os l
 
 ### Histórico de 12 meses
 
-Além das leituras completas (60 dias), fica um resumo por dia de cada produto durante 400 dias. Serve para
+As leituras completas ficam 1 ano e o resumo por dia de cada produto fica 3 anos. Também se guarda o preço dos produtos esgotados e dos tamanhos que não lhe servem (sem avisos), para o histórico ficar completo. Serve para
 dizer "o preço mais baixo dos últimos 12 meses" (sobe a nota), "já esteve mais barato a 80 € em março"
 (desce a nota) e "há um ano, nesta altura, esteve a X €: costuma baixar nesta época". O gráfico de cada
 produto mostra o ano inteiro.
@@ -76,10 +76,17 @@ Fechar a janela não pára a app: continua a procurar em segundo plano. Para a f
 
 **Botões e comandos.** Cada aviso traz os botões 🛒 *Abrir na loja*, 🔕 *Não me interessa*
 (esse produto não volta a avisar) e ⭐ *Juntar aos desejos*. No resumo de promoções há os botões
-🔕 1, 🔕 2… para silenciar cada uma. Pode também escrever ao bot: `/estado`, `/procurar`, `/roupa`,
-`/ofertas` (as melhores das últimas 24 h) e `/semana`. Os cliques são tratados pela app no computador
-(tem de estar a correr), e só são aceites os que vêm do seu chat. Os produtos silenciados aparecem em
-**Desejos → Silenciados**, onde podem voltar a avisar.
+🔕 1, 🔕 2… para silenciar cada uma. Ao escrever "/" o Telegram mostra a lista de comandos:
+
+- `/preco rtx 5070` (ou escrever só o nome, sem comando): os 10 preços mais baixos agora, em todas as lojas,
+  com o mínimo dos últimos 30 dias;
+- `/desejos` (melhor preço de cada desejo, os mais perto do alvo primeiro) e `/desejo 120 superlight 2` (juntar);
+- `/ofertas`, `/semana`, `/estado`, `/procurar`, `/roupa`, `/parar`, `/lojas` (o que está a funcionar),
+  `/silenciados` (com botões 🔔 para voltar a avisar).
+
+Os cliques e comandos são tratados pela app no computador (tem de estar a correr) e só são aceites os que vêm
+do seu chat. **Nenhum aviso se perde:** sem internet ou com o Telegram em baixo, a mensagem fica guardada e
+segue assim que houver ligação, marcada com a hora original. Respeita também o limite de mensagens do Telegram.
 
 ## Antes de avisar: confirmação na página
 

@@ -21,7 +21,7 @@ import os
 import shutil
 from pathlib import Path
 
-VERSAO = "2.0.0"
+VERSAO = "2.0.1"
 REPOSITORIO = "LuisFerreiraDST/precos-errados"
 
 PROGRAMA = Path(__file__).resolve().parent

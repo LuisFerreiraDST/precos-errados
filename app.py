@@ -67,17 +67,20 @@ LOJAS_APP = [
     ("darty", "Darty (antiga MediaMarkt)", "eletronica", "Darty - "),
     ("ldlc", "LDLC Espanha", "eletronica", "LDLC ES - "),
     ("amazon_tech", "Amazon Espanha · tecnologia", "eletronica", "Amazon ES Tech - "),
+    ("coolmod", "Coolmod (Espanha)", "eletronica", "Coolmod - "),
     ("marcas", "Lojas oficiais: Logitech G e Samsung", "eletronica", "Marcas - "),
     ("tentativa", "PCDiga · PCComponentes · Chip7 · Novo Atalho (tentativa)", "eletronica", "Tentativa - "),
     ("urbanproject", "Urban Project", "moda", "Moda - Urban Project"),
     ("tommy", "Tommy Hilfiger (loja oficial)", "moda", "Moda - Tommy"),
     ("amazon_moda", "Amazon Espanha · roupa", "moda", "Moda - Amazon"),
+    ("sportzone", "Sport Zone · sapatilhas", "moda", "Moda - Sport Zone"),
 ]
 NOMES_LOJA_BD = {
     "worten": "Worten", "radiopopular": "Radio Popular", "globaldata": "Globaldata", "castro": "Castro",
     "auchan": "Auchan", "tek4life": "Tek4life", "darty": "Darty", "ldlc": "LDLC Espanha", "amazon": "Amazon Espanha",
     "urbanproject": "Urban Project", "tommy": "Tommy Hilfiger", "pcdiga": "PCDiga", "pccomponentes": "PCComponentes",
     "chip7": "Chip7", "novoatalho": "Novo Atalho", "fnac": "Fnac", "logitech": "Logitech G", "samsung": "Samsung",
+    "coolmod": "Coolmod", "sprintersports": "Sport Zone",
 }
 
 PADROES_APP = {
@@ -916,7 +919,8 @@ def main():
     threading.Thread(target=MOTOR.ciclo, daemon=True).start()
     from telegram_bot import BotTelegram
     BOT = BotTelegram(cfg, lambda: monitor.abrir_bd(cfg()), MOTOR,
-                      lambda nome, procurar, preco: juntar_desejo(nome, procurar, preco), MOTOR.parar)
+                      lambda nome, procurar, preco: juntar_desejo(nome, procurar, preco), MOTOR.parar,
+                      extras={"pesquisa": pesquisa, "desejos": desejos, "lojas": lojas})
     threading.Thread(target=BOT.correr, daemon=True).start()
     if not fundo and "--sem-janela" not in sys.argv:
         threading.Timer(0.6, abrir_janela, args=(url,)).start()

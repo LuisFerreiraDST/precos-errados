@@ -14,6 +14,7 @@ NOMES_LOJA = {
     "darty": "Darty", "ldlc": "LDLC Espanha",
     "pcdiga": "PCDiga", "pccomponentes": "PCComponentes", "chip7": "Chip7", "novoatalho": "Novo Atalho",
     "logitech": "Logitech G (loja oficial ES)", "samsung": "Samsung (loja oficial)",
+    "coolmod": "Coolmod (Espanha)", "sprintersports": "Sport Zone",
 }
 
 
@@ -91,19 +92,13 @@ def _enviar_texto(texto: str, cfg: dict, titulo: str, url_click: str | None = No
               f"(token {'ok' if token else 'EM FALTA'}, chat_id {'ok' if chat else 'EM FALTA'}). "
               "Preencha telegram_bot_token e telegram_chat_id em config.toml.")
     if token and chat:
-        try:
-            r = requests.post(
-                f"https://api.telegram.org/bot{token}/sendMessage",
-                json={"chat_id": chat, "text": texto, "disable_web_page_preview": True,
-                      **({"reply_markup": {"inline_keyboard": botoes}} if botoes else {})},
-                timeout=20,
-            )
-            if r.ok:
-                entregue = True
-            else:
-                print(f"[aviso] Telegram falhou: {r.status_code} {r.text[:200]}")
-        except requests.RequestException as e:
-            print(f"[aviso] Telegram falhou: {e}")
+        estado = _telegram(token, chat, texto, botoes)
+        if estado == "ok":
+            entregue = True
+        elif estado == "repetir":
+            # Sem internet ou Telegram em baixo: fica na fila e segue mais tarde (a app tenta de minuto a minuto)
+            _guardar_pendente(texto, botoes)
+            entregue = True
 
     if topico:
         cab = {"Title": titulo, "Priority": prioridade}
@@ -118,6 +113,101 @@ def _enviar_texto(texto: str, cfg: dict, titulo: str, url_click: str | None = No
         except requests.RequestException as e:
             print(f"[aviso] ntfy falhou: {e}")
     return entregue
+
+
+_ultimo_envio = [0.0]
+
+
+def _telegram(token: str, chat: str, texto: str, botoes=None) -> str:
+    """'ok', 'repetir' (falha passageira) ou 'falhou' (ex.: token errado)."""
+    import time
+    dados = {"chat_id": chat, "text": texto[:4096], "disable_web_page_preview": True}
+    if botoes:
+        dados["reply_markup"] = {"inline_keyboard": botoes}
+    for tentativa in range(3):
+        espera = 1.1 - (time.time() - _ultimo_envio[0])  # o Telegram aceita ~1 mensagem por segundo por chat
+        if espera > 0:
+            time.sleep(espera)
+        try:
+            r = requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json=dados, timeout=20)
+        except requests.RequestException as e:
+            print(f"[aviso] Telegram sem ligação: {type(e).__name__}")
+            time.sleep(3)
+            continue
+        _ultimo_envio[0] = time.time()
+        if r.ok:
+            return "ok"
+        if r.status_code == 429:  # demasiadas mensagens: o Telegram diz quanto esperar
+            try:
+                time.sleep(min(60, int(r.json()["parameters"]["retry_after"]) + 1))
+            except (ValueError, KeyError, TypeError):
+                time.sleep(5)
+            continue
+        if r.status_code >= 500:
+            time.sleep(3)
+            continue
+        if r.status_code == 400 and botoes and "button" in r.text.lower():
+            dados.pop("reply_markup", None)  # um botão inválido não impede o aviso
+            continue
+        print(f"[aviso] Telegram recusou: {r.status_code} {r.text[:200]}")
+        return "falhou"
+    return "repetir"
+
+
+def _pendentes():
+    from dados import DADOS
+    return DADOS / "telegram_pendentes.jsonl"
+
+
+def _guardar_pendente(texto: str, botoes=None) -> None:
+    import json
+    from datetime import datetime
+    try:
+        with open(_pendentes(), "a", encoding="utf-8") as f:
+            f.write(json.dumps({"quando": datetime.now().strftime("%d/%m %H:%M"), "texto": texto, "botoes": botoes},
+                               ensure_ascii=False) + "\n")
+        print("[aviso] Telegram indisponível: a mensagem fica guardada e segue quando houver ligação")
+    except OSError:
+        pass
+
+
+def reenviar_pendentes(cfg: dict) -> int:
+    """Envia as mensagens que ficaram na fila. Devolve quantas seguiram."""
+    import json
+    import os as _os
+    caminho = _pendentes()
+    if not caminho.exists():
+        return 0
+    token = _os.environ.get("TELEGRAM_BOT_TOKEN") or cfg.get("telegram_bot_token")
+    chat = _os.environ.get("TELEGRAM_CHAT_ID") or cfg.get("telegram_chat_id")
+    if not (token and chat):
+        return 0
+    trabalho = caminho.with_suffix(".a-enviar")
+    try:
+        if not trabalho.exists():
+            caminho.replace(trabalho)  # o que chegar entretanto vai para um ficheiro novo
+        linhas = trabalho.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return 0
+    enviados, falta = 0, []
+    for i, l in enumerate(linhas):
+        try:
+            m = json.loads(l)
+        except ValueError:
+            continue
+        texto = f"⏰ (de {m.get('quando', '?')}, sem ligação na altura)\n" + m["texto"]
+        if _telegram(token, chat, texto, m.get("botoes")) == "repetir":
+            falta = linhas[i:]
+            break
+        enviados += 1
+    try:
+        if falta:
+            trabalho.write_text("\n".join(falta) + "\n", encoding="utf-8")
+        else:
+            trabalho.unlink()
+    except OSError:
+        pass
+    return enviados
 
 
 def estado_envio(cfg: dict) -> str:
