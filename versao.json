@@ -1,0 +1,7 @@
+{
+  "versao": "2.0.0",
+  "notas": "instalador sem Python, dados à parte, atualizações, histórico de 12 meses",
+  "instalador": "https://github.com/LuisFerreiraDST/precos-errados/releases/download/v2.0.0/Caca-Precos-Setup.exe",
+  "sha256": "484832f7fdbf571ea88d171c22a76801d6d79a37daebeabd870e07f74d520a77",
+  "zip": "https://codeload.github.com/LuisFerreiraDST/precos-errados/zip/refs/tags/v2.0.0"
+}
