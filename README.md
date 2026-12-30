@@ -167,6 +167,22 @@ Regras práticas:
 
 Os limites estão em `config.toml`: `pontuacao_minima_promocao`, `pontuacao_minima_erro_riscado` e `pontuacao_promocao_sem_regra`. A **Análise** e as **Ofertas** da app também mostram a nota.
 
+### Erros de escrita ("imputação")
+
+Os melhores erros não são descontos: são preços mal escritos por quem os pôs na loja. Cada preço é
+comparado com o riscado, com o habitual do produto, com outras lojas e com o preço oficial, à procura de:
+
+| Padrão | Exemplo |
+|---|---|
+| vírgula no sítio errado (÷10, ÷100) | 129,90 € em vez de 1299 € |
+| algarismo a menos | 199 € em vez de 1199 € |
+| primeiro algarismo trocado | 249 € em vez de 849 € |
+| preço de marcação | 1 € ou 0,01 € num monitor |
+| preço sem IVA (só contra outras lojas/histórico) | 121,94 € = 149,99 € ÷ 1,23 |
+
+Os quatro primeiros tocam logo como **erro** (✍️ no aviso, com a explicação). Num teste com 612
+produtos reais não houve nenhum falso alarme. Desligar: `detetar_enganos = false` em config.toml.
+
 ### Preço estável e avisos repetidos
 
 - Se o produto já esteve a este preço (ou abaixo) nas últimas 3 leituras, **não há aviso**, mesmo com um preço riscado muito mais alto: é um desconto permanente, não um erro. Só uma descida nova conta.

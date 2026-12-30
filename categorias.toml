@@ -561,6 +561,53 @@ nome = "Informática PT - König"
 url = "https://www.konig.pt/#descobrir:promo|outlet|oferta|campanha|saldo|desconto|monitor|gr[aá]fica|placa|rato|teclado|headset|auscultador|auricular|mem[oó]ria|ram|ssd|port[aá]til|gaming|perif[eé]ric"
 max_paginas = 2
 
+# ------------------------------------------------------- MediaMarkt Espanha (envia para Portugal)
+# Lida pelos dados estruturados (12 produtos por página; cada página é uma categoria).
+[[categoria]]
+nome = "MediaMarkt ES - Ofertas flash"
+url = "https://www.mediamarkt.es/es/campaign/ofertas-flash"
+max_paginas = 1
+
+[[categoria]]
+nome = "MediaMarkt ES - Monitores gaming"
+url = "https://www.mediamarkt.es/es/category/monitores-gaming-185.html"
+max_paginas = 1
+
+[[categoria]]
+nome = "MediaMarkt ES - Monitores gaming (pág. 2)"
+url = "https://www.mediamarkt.es/es/category/monitores-gaming-185.html?page=2"
+max_paginas = 1
+
+[[categoria]]
+nome = "MediaMarkt ES - Monitores gaming (pág. 3)"
+url = "https://www.mediamarkt.es/es/category/monitores-gaming-185.html?page=3"
+max_paginas = 1
+
+[[categoria]]
+nome = "MediaMarkt ES - Auriculares gaming"
+url = "https://www.mediamarkt.es/es/category/auriculares-gaming-499.html"
+max_paginas = 1
+
+[[categoria]]
+nome = "MediaMarkt ES - Auriculares gaming (pág. 2)"
+url = "https://www.mediamarkt.es/es/category/auriculares-gaming-499.html?page=2"
+max_paginas = 1
+
+[[categoria]]
+nome = "MediaMarkt ES - Componentes gaming"
+url = "https://www.mediamarkt.es/es/category/componentes-gaming-125.html"
+max_paginas = 1
+
+[[categoria]]
+nome = "MediaMarkt ES - Componentes gaming (pág. 2)"
+url = "https://www.mediamarkt.es/es/category/componentes-gaming-125.html?page=2"
+max_paginas = 1
+
+[[categoria]]
+nome = "MediaMarkt ES - Almacenamiento gaming"
+url = "https://www.mediamarkt.es/es/category/almacenamiento-gaming-12511.html"
+max_paginas = 1
+
 # ------------------------------------------------------- Coolmod (Espanha, informática e gaming)
 # Leitor próprio (marcas.py): o preço vem partido em euros e cêntimos. Envia para Portugal.
 [[categoria]]

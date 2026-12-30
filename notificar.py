@@ -14,7 +14,7 @@ NOMES_LOJA = {
     "darty": "Darty", "ldlc": "LDLC Espanha",
     "pcdiga": "PCDiga", "pccomponentes": "PCComponentes", "chip7": "Chip7", "novoatalho": "Novo Atalho",
     "logitech": "Logitech G (loja oficial ES)", "samsung": "Samsung (loja oficial)",
-    "coolmod": "Coolmod (Espanha)", "sprintersports": "Sport Zone",
+    "coolmod": "Coolmod (Espanha)", "mediamarkt": "MediaMarkt Espanha", "sprintersports": "Sport Zone",
     "inforpor": "Inforpor", "pcmontagens": "PCMontagens", "alientech": "Alientech", "redcomputer": "Redcomputer", "konig": "König",
 }
 

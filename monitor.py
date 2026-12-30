@@ -101,6 +101,7 @@ CONFIG_PADRAO = {
     "moda_promo_diferenca_irmaos": 0.55,        # caminho para o Chromium, se o Playwright não o encontrar
     # Confirmação na página do produto antes de avisar (confirmar.py)
     "confirmar_na_pagina": True,
+    "detetar_enganos": True,          # vírgula no sítio errado, algarismo a menos, preço de marcação...
     "confirmar_promocoes_top": 12,        # promoções do resumo confirmadas (as de melhor nota)
     "max_confirmacoes_por_procura": 40,
     # Campanhas (Black Friday, saldos, Prime Day): quando metade da loja desce, os limites sobem

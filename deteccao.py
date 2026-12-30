@@ -173,6 +173,15 @@ def avaliar(
         return lista
 
     alertas = com_nota(_regras(p, historico, outros_precos_ean, cfg, irmaos, oficial, mesmo_modelo))
+    if cfg.get("detetar_enganos", True):
+        import imputacao
+        alertas = imputacao.aplicar(alertas, p, historico, outros_precos_ean, irmaos, oficial, mesmo_modelo,
+                                    nota, razoes, justo, cfg)
+        if any(a.motivo.startswith("✍️") and a.nivel == "erro" for a in alertas):
+            return alertas  # engano de escrita claro: é erro, sem mais filtros
+        if alertas:
+            nota = alertas[0].pontuacao or nota
+            razoes = alertas[0].razoes or razoes
     if alertas:
         # Um "erro" que só se apoia no preço riscado e cuja nota é baixa (falso desconto,
         # ou nada mais o confirma) desce a promoção em vez de tocar o alarme
@@ -189,6 +198,11 @@ def avaliar(
     alertas = com_nota(_regras(p, historico, outros_precos_ean, cfg_promo, irmaos, oficial, mesmo_modelo))
     for a in alertas:
         a.nivel = "promocao"
+    if alertas and cfg.get("detetar_enganos", True):
+        import imputacao
+        alertas = imputacao.aplicar(alertas, p, historico, outros_precos_ean, irmaos, oficial, mesmo_modelo,
+                                    nota, razoes, justo, cfg)
+        nota = alertas[0].pontuacao or nota
     # Promoções fracas (nota baixa) não entram no resumo: menos ruído
     if alertas and nota < cfg.get("pontuacao_minima_promocao", 35):
         return []
