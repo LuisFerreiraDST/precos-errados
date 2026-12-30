@@ -13,3 +13,7 @@ monitor.log
 *.db-wal
 *.db-shm
 Caca-Precos.zip
+
+# instalador
+instalador/stage/
+instalador/Caca-Precos-Setup.exe

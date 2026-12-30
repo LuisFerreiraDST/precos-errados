@@ -887,6 +887,14 @@ def ja_a_correr(porta: int) -> bool:
 
 def main():
     global SERVIDOR, BOT
+    if "--fechar" in sys.argv:  # usado pelo instalador antes de substituir o programa
+        porta = int(cfg().get("app_porta", 8765))
+        try:
+            from urllib.request import Request
+            urlopen(Request(f"http://127.0.0.1:{porta}/api/sair", data=b"{}", method="POST"), timeout=5)
+        except Exception:
+            pass
+        return
     if "--instalar-atalhos" in sys.argv:
         instalar_atalhos()
         return
