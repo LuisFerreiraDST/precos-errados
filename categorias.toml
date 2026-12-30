@@ -129,6 +129,11 @@ url = "https://www.radiopopular.pt/categoria/cadeiras-gaming-1"
 # ------------------------------------------------------- Globaldata (informática)
 # 40 produtos por página, lidos sem browser.
 [[categoria]]
+nome = "Globaldata - Outlet"
+url = "https://www.globaldata.pt/outlet"
+max_paginas = 6
+
+[[categoria]]
 nome = "Globaldata - Placas gráficas"
 url = "https://www.globaldata.pt/componentes/placas-graficas"
 max_paginas = 15
@@ -442,6 +447,14 @@ max_paginas = 2
 # Só produtos vendidos pela própria Amazon (p_6 = A1AT7YVPFBWXBL), sem marketplace.
 # A Amazon bloqueia a cloud: estas categorias correm no computador de casa.
 [[categoria]]
+nome = "Amazon ES Tech - Segunda mano (informática)"
+# Amazon Segunda Mano (antiga Warehouse): devoluções revistas, muitas vezes bem abaixo do preço novo.
+# Não foi possível testar a partir da cloud (a Amazon bloqueia servidores); no computador deve abrir.
+url = "https://www.amazon.es/s?i=warehouse-deals&rh=n%3A667049031"
+max_paginas = 3
+preco_minimo = 30
+
+[[categoria]]
 nome = "Amazon ES Tech - Ratos gaming"
 url = "https://www.amazon.es/s?k=raton+gaming&i=computers&rh=p_6%3AA1AT7YVPFBWXBL"
 filtro = "logitech|razer|steelseries|hyperx|corsair|zowie|asus|glorious|pulsar|lamzu|vaxee|endgame|roccat|turtle"
@@ -517,6 +530,40 @@ url = "https://www.amazon.es/s?k=mando+pc&i=videogames&rh=p_6%3AA1AT7YVPFBWXBL"
 filtro = "dualsense|xbox|8bitdo|razer|scuf|gamesir|nacon|pdp|logitech"
 max_paginas = 3
 preco_minimo = 15
+
+# ------------------------------------------- Lojas oficiais das marcas (marcas.py)
+# Logitech G: loja espanhola, em euros (inclui recondicionados certificados).
+# Samsung Portugal: dados estruturados da página. Corsair bloqueia; HyperX só vende em dólares.
+[[categoria]]
+nome = "Marcas - Logitech G - Ratos"
+url = "https://www.logitechg.com/es-es/shop/c/gaming-mice"
+max_paginas = 2
+
+[[categoria]]
+nome = "Marcas - Logitech G - Teclados"
+url = "https://www.logitechg.com/es-es/shop/c/gaming-keyboards"
+max_paginas = 2
+
+[[categoria]]
+nome = "Marcas - Logitech G - Auscultadores"
+url = "https://www.logitechg.com/es-es/shop/c/gaming-headsets-audio"
+max_paginas = 2
+
+[[categoria]]
+nome = "Marcas - Logitech G - Recondicionados certificados"
+url = "https://www.logitechg.com/es-es/shop/c/certified-refurbished"
+max_paginas = 2
+
+[[categoria]]
+nome = "Marcas - Samsung - Monitores gaming"
+url = "https://www.samsung.com/pt/monitors/gaming/"
+max_paginas = 1
+
+[[categoria]]
+nome = "Marcas - Samsung - Todos os monitores"
+url = "https://www.samsung.com/pt/monitors/all-monitors/"
+max_paginas = 1
+
 
 # ------------------------------------------- Tentativa a partir de casa (anti-bot)
 # Lojas que mostram um desafio anti-bot à cloud. O computador de casa tenta uma vez

@@ -36,6 +36,48 @@ Fechar a janela não pára a app: continua a procurar em segundo plano. Para a f
 3. Abra `https://api.telegram.org/bot<TOKEN>/getUpdates` e copie o número em `"chat":{"id":...}`.
 4. Cole os dois em **Definições** e carregue em **Enviar mensagem de teste**.
 
+**Botões e comandos.** Cada aviso traz os botões 🛒 *Abrir na loja*, 🔕 *Não me interessa*
+(esse produto não volta a avisar) e ⭐ *Juntar aos desejos*. No resumo de promoções há os botões
+🔕 1, 🔕 2… para silenciar cada uma. Pode também escrever ao bot: `/estado`, `/procurar`, `/roupa`,
+`/ofertas` (as melhores das últimas 24 h) e `/semana`. Os cliques são tratados pela app no computador
+(tem de estar a correr), e só são aceites os que vêm do seu chat. Os produtos silenciados aparecem em
+**Desejos → Silenciados**, onde podem voltar a avisar.
+
+## Antes de avisar: confirmação na página
+
+Antes de mandar um aviso (todos os possíveis erros e preços-alvo e as 12 promoções com melhor nota),
+a app abre a página do produto e volta a ler o preço e o stock:
+
+- se a página mostra um preço mais alto, a listagem enganou-se e **não há aviso**;
+- se está esgotado, as promoções são descartadas e os erros seguem com a indicação "esgotado";
+- se a loja mostra o **"preço mais baixo dos últimos 30 dias"** (obrigatório por lei europeia quando
+  anunciam um desconto), esse valor entra na nota: abaixo do mínimo de 30 dias sobe a nota; se a loja
+  já teve este preço no último mês, a nota desce e um "erro" passa a promoção.
+
+A mensagem diz "✅ confirmado na página às 14:32" ou "❔ não confirmado" (ex.: a loja bloqueou).
+Pode desligar em **Definições → Confirmar na página**.
+
+Nota sobre histórico de preços de sites como o Keepa ou o camelcamelcamel: as suas condições não
+permitem a leitura automática e a API do Keepa é paga, por isso não são usados. A app usa o histórico
+que ela própria guarda e o mínimo de 30 dias declarado pela loja.
+
+## Épocas de descontos (Black Friday, saldos, Prime Day)
+
+Nessas alturas, descontos de 50–60 % são normais e encheriam o Telegram. Uma loja passa a estar
+"em campanha" quando 20 % ou mais dos seus produtos descem 15 % ou mais de uma leitura para a outra,
+ou nas datas habituais (20/11–02/12, 26/12–31/01, 01/07–20/07). Durante 3 dias as promoções precisam
+de mais 15 pontos de nota e um "possível erro" precisa de nota 75. O ecrã Início mostra quando isto
+está ativo.
+
+## Resumo semanal e cópias de segurança
+
+- **Domingo a partir das 18 h**: resumo no Telegram com as maiores descidas da semana face ao mês
+  anterior, as melhores notas e os desejos mais perto do alvo (ou `/semana` a qualquer momento).
+- **Cópia diária** da base de dados (todo o histórico de preços), dos desejos, das categorias e das
+  definições para a pasta `OneDrive\Caça-Preços (cópias)` (se tiver OneDrive) ou `copias\` na pasta
+  da app. Ficam as últimas 14. As definições incluem o token do bot do Telegram: se partilhar a pasta,
+  tenha isso em conta. A pasta muda-se em **Definições → Cópias de segurança**.
+
 ## Como funciona
 
 1. `python monitor.py varrer` abre num browser (Playwright/Chromium) as páginas de categoria listadas em `categorias.toml` e lê o preço de cada cartão de produto. Uma só página de listagem dá dezenas de preços de uma vez.
@@ -108,6 +150,12 @@ Os limites estão em `config.toml`: `pontuacao_minima_promocao`, `pontuacao_mini
 **Radio Popular**: iPhone e Apple Watch, iPad, Mac, consolas, PlayStation, Nintendo, Xbox, desktop gaming, monitores, ratos, headsets e cadeiras gaming.
 
 **Globaldata**: placas gráficas, processadores, SSD, memórias RAM, motherboards, fontes, caixas, refrigeração, portáteis, Apple, consolas, monitores, ratos, teclados, gamepads e headsets.
+
+**Lojas oficiais**: Logitech G (loja espanhola, em euros: ratos, teclados, auscultadores e
+recondicionados certificados) e Samsung Portugal (monitores). A Corsair bloqueia e a HyperX só vende em dólares.
+
+**Outlet e segunda mão**: Globaldata Outlet e Amazon Segunda Mano (informática). Estes artigos nunca são
+comparados com o preço de produtos novos noutras lojas, nem contam para a lista de desejos.
 
 **Auchan**: gaming (consolas, jogos, acessórios, monitores), iPhone, iPad, portáteis gaming e MacBook, Apple Watch.
 

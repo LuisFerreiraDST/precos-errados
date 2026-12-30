@@ -269,7 +269,10 @@ def listar(nav: Navegador, url: str, max_paginas: int, pausa: float) -> Iterator
     elif "amazon." in host:
         from moda import listar_amazon
         yield from listar_amazon(nav, url, max_paginas, pausa)
-    elif any(h in host for h in ("pcdiga", "pccomponentes", "chip7", "novoatalho")):
+    elif "logitech" in host:
+        from marcas import listar_logitech
+        yield from listar_logitech(nav, url, max_paginas, pausa)
+    elif any(h in host for h in ("pcdiga", "pccomponentes", "chip7", "novoatalho", "samsung.com")):
         from tentativa import listar_tentativa
         yield from listar_tentativa(nav, url, max_paginas, pausa)
     else:

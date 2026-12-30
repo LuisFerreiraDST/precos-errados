@@ -25,7 +25,7 @@ OFFSET = PASTA / ".telegram_offset"
 
 _PALAVRAS_FORA = {
     "de", "da", "do", "das", "dos", "para", "com", "e", "o", "a", "os", "as", "em", "cor", "the", "and", "with",
-    "for", "y", "con", "el", "la", "los", "las", "por", "sem", "novo", "nova", "edicao", "edition",
+    "for", "y", "con", "el", "la", "los", "las", "por", "sem", "novo", "nova", "edicao", "edition", "gaming", "gamer",
 }
 
 

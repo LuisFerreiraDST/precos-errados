@@ -65,6 +65,7 @@ LOJAS_APP = [
     ("darty", "Darty (antiga MediaMarkt)", "eletronica", "Darty - "),
     ("ldlc", "LDLC Espanha", "eletronica", "LDLC ES - "),
     ("amazon_tech", "Amazon Espanha · tecnologia", "eletronica", "Amazon ES Tech - "),
+    ("marcas", "Lojas oficiais: Logitech G e Samsung", "eletronica", "Marcas - "),
     ("tentativa", "PCDiga · PCComponentes · Chip7 · Novo Atalho (tentativa)", "eletronica", "Tentativa - "),
     ("urbanproject", "Urban Project", "moda", "Moda - Urban Project"),
     ("tommy", "Tommy Hilfiger (loja oficial)", "moda", "Moda - Tommy"),
@@ -74,7 +75,7 @@ NOMES_LOJA_BD = {
     "worten": "Worten", "radiopopular": "Radio Popular", "globaldata": "Globaldata", "castro": "Castro",
     "auchan": "Auchan", "tek4life": "Tek4life", "darty": "Darty", "ldlc": "LDLC Espanha", "amazon": "Amazon Espanha",
     "urbanproject": "Urban Project", "tommy": "Tommy Hilfiger", "pcdiga": "PCDiga", "pccomponentes": "PCComponentes",
-    "chip7": "Chip7", "novoatalho": "Novo Atalho", "fnac": "Fnac",
+    "chip7": "Chip7", "novoatalho": "Novo Atalho", "fnac": "Fnac", "logitech": "Logitech G", "samsung": "Samsung",
 }
 
 PADROES_APP = {

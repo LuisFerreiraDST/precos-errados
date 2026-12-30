@@ -21,7 +21,8 @@ from deteccao import _JOGO, pontuar  # noqa: E402
 
 LOJAS = {"worten": "Worten", "radiopopular": "Radio Popular", "globaldata": "Globaldata", "castro": "Castro", "auchan": "Auchan",
          "tek4life": "Tek4life", "darty": "Darty", "ldlc": "LDLC Espanha",
-         "pcdiga": "PCDiga", "pccomponentes": "PCComponentes", "chip7": "Chip7", "novoatalho": "Novo Atalho"}
+         "pcdiga": "PCDiga", "pccomponentes": "PCComponentes", "chip7": "Chip7", "novoatalho": "Novo Atalho",
+         "logitech": "Logitech G", "samsung": "Samsung"}
 MODELO_HTML = Path(__file__).resolve().parent / "relatorio_modelo.html"
 ACESSORIO = re.compile(
     r"\b(capa|case|pel[ií]cula|vidro|protetor|protector|cabo|carregador|adaptador|suporte|base|bolsa|estojo|skin|"

@@ -26,11 +26,10 @@ from lojas import Produto, _num
 
 _bloqueadas: set[str] = set()   # lojas que mostraram o desafio nesta leitura
 
-_DESAFIO = re.compile(
-    r"just a moment|attention required|access denied|um momento|un momento|verify you are human|"
-    r"verifique que é humano|cf-chl|challenges\.cloudflare\.com|captcha-delivery|_incapsula_|px-captcha",
-    re.I,
-)
+# Frases: só no título; marcas técnicas: no HTML (uma página normal pode dizer "espere um momento")
+_DESAFIO = re.compile(r"just a moment|attention required|access denied|^um momento|^un momento|verify you are human|"
+                      r"verifique que é humano", re.I)
+_DESAFIO_TEC = re.compile(r"cf-chl|challenges\.cloudflare\.com|captcha-delivery|_incapsula_|px-captcha", re.I)
 
 _JS = r"""
 () => {
@@ -84,7 +83,9 @@ _JS = r"""
     // o cartão não pode ser a página inteira: no máximo uns poucos links de produto
     if (c.querySelectorAll('a[href]').length > 12) continue;
     vistos.add(href);
-    const txt = c.innerText || '';
+    // "40 € de desconto", "poupa 20 €", "-15 €" não são preços
+    const txt = (c.innerText || '').replace(/(?:poupa|poupe|ahorra|ahorras|save|economiza)\s*[\d.,\s\u00a0]+€/gi, ' ')
+      .replace(/[-−][\d.,\s\u00a0]+€|[\d.,\s\u00a0]+€\s*(?:de\s+)?(?:desconto|descuento|dto\.?|off)/gi, ' ');
     const precos = [...txt.matchAll(reP)].map(m => m[1] || m[2]).filter(Boolean);
     if (!precos.length) continue;
     const riscado = c.querySelector('s, del, strike, [class*="old"], [class*="strike"], [class*="was"], [class*="before"], [class*="riscad"], [class*="anterior"]');
@@ -115,7 +116,7 @@ def listar_tentativa(nav, url: str, max_paginas: int, pausa: float) -> Iterator[
     p.wait_for_timeout(int((3 + random.uniform(0, 2)) * 1000))
     corpo = p.content()
     estado = resp.status if resp else 0
-    if estado in (403, 429, 503) or _DESAFIO.search(p.title() or "") or _DESAFIO.search(corpo[:30000]):
+    if estado in (403, 429, 503) or _DESAFIO.search((p.title() or "").strip()) or _DESAFIO_TEC.search(corpo[:30000]):
         _bloqueadas.add(loja)
         print(f"  [{loja}] bloqueada pelo anti-bot (HTTP {estado}, '{(p.title() or '')[:40]}'): saltada, não se contorna")
         return

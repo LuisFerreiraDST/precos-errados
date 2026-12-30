@@ -22,12 +22,12 @@ from datetime import datetime
 
 from lojas import _num
 
-_DESAFIO = re.compile(
-    r"just a moment|attention required|access denied|um momento|un momento|verify you are human|"
-    r"verifique que é humano|cf-chl|challenges\.cloudflare\.com|captcha-delivery|_incapsula_|px-captcha|"
-    r"introduce los caracteres|type the characters you see",
-    re.I,
-)
+# Frases do desafio: só no título (o texto de uma página normal pode dizer "espere un momento")
+_DESAFIO = re.compile(r"just a moment|attention required|access denied|^um momento|^un momento|verify you are human|"
+                      r"verifique que é humano|robot check|captcha", re.I)
+# Marcas técnicas dos anti-bot, procuradas no texto e no HTML
+_DESAFIO_TEC = re.compile(r"cf-chl|challenges\.cloudflare\.com|captcha-delivery|_incapsula_|px-captcha|"
+                          r"introduce los caracteres|type the characters you see", re.I)
 
 # Texto do "preço mais baixo dos últimos 30 dias" (PT / ES / EN), seguido ou precedido do valor
 _MIN30 = [
@@ -138,7 +138,7 @@ class Confirmador:
             d = self.pagina.evaluate(_JS)
         except Exception as e:
             return Confirmacao("desconhecido", nota=f"não foi possível abrir a página ({str(e).splitlines()[0][:60]})", hora=hora)
-        if (resp and resp.status in (403, 429, 503)) or _DESAFIO.search(d.get("titulo", "") + " " + d["texto"][:3000]):
+        if (resp and resp.status in (403, 429, 503)) or _DESAFIO.search(d.get("titulo", "").strip()) or _DESAFIO_TEC.search(d["texto"][:3000]):
             self.bloqueadas.add(loja)
             return Confirmacao("desconhecido", nota="a loja não deixou abrir a página para confirmar", hora=hora)
 

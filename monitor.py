@@ -105,7 +105,7 @@ CONFIG_PADRAO = {
     "campanha_fracao_descidas": 0.20,     # >= 20% dos produtos da loja desceram >= 15% desde a última leitura
     "campanha_min_produtos": 40,
     "campanha_dias": 3,                   # a campanha conta durante 3 dias depois de detetada
-    "campanha_periodos": ["11-20:12-02", "01-02:01-31", "07-01:07-20"],  # Black Friday, saldos de inverno, Prime Day/saldos de verão
+    "campanha_periodos": ["11-20:12-02", "12-26:01-31", "07-01:07-20"],  # Black Friday, saldos de inverno, Prime Day/saldos de verão
     "campanha_extra_pontuacao": 15,       # em campanha: promoções precisam de mais 15 pontos de nota
     "campanha_erro_minimo": 75,           # em campanha: "erro" precisa de nota >= 75, senão passa a promoção
     # Resumo semanal no Telegram (domingo, a partir das 18 h)
@@ -421,6 +421,7 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
                 cfg_cat.update({k[len("moda_"):]: v for k, v in cfg.items() if k.startswith("moda_")})
             todos: list[Produto] = []
             erro_cat = None
+            usados = bool(re.search(r"outlet|segunda m[aã]o|recondicionad|reacondicionad|usad", c["nome"], re.I))
             try:
                 for p in listar(nav, c["url"], c.get("max_paginas", cfg["max_paginas"]), cfg["pausa_segundos"]):
                     if filtro and not filtro.search(p.nome):
@@ -447,11 +448,16 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
                 if not genero_serve(p.genero, cfg.get("genero", "ambos")):
                     continue
                 irmaos = [o.preco for o in grupos[chave_grupo(p)] if o is not p and o.url != p.url]
-                modelo = modelo_apple(p.nome, oficiais, cfg["apple_chip_minimo_mac"])
-                oficial = (modelo, oficiais[modelo]) if modelo else None
-                chave = chave_modelo(p.nome, oficiais, cfg["apple_chip_minimo_mac"])
+                if usados:
+                    # Outlet / segunda mão / recondicionados: nunca comparar com o preço de produtos novos
+                    p.ean, oficial, chave = None, None, None
+                    p.nota = (p.nota + " " if p.nota else "") + "Outlet/recondicionado: compare com o estado do artigo."
+                else:
+                    modelo = modelo_apple(p.nome, oficiais, cfg["apple_chip_minimo_mac"])
+                    oficial = (modelo, oficiais[modelo]) if modelo else None
+                    chave = chave_modelo(p.nome, oficiais, cfg["apple_chip_minimo_mac"])
                 novos = registar(db, p, cfg_cat, irmaos, oficial, chave, stats)
-                novos += avisar_desejos(db, p, desejos, cfg)
+                novos += [] if usados else avisar_desejos(db, p, desejos, cfg)
                 novos = [a for a in novos if ajustar_campanha(a, campanha, cfg_cat)]
                 erros = [a for a in novos if a.nivel in ("erro", "alvo")]
                 if erros:
