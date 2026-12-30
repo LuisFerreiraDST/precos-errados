@@ -160,3 +160,60 @@ def listar_tentativa(nav, url: str, max_paginas: int, pausa: float) -> Iterator[
             nota="Leitura experimental desta loja: confirme o preço na página antes de comprar.",
         )
     print(f"  [{loja}] página aberta: {n} produtos ({', '.join(sorted(fontes)) or 'nenhum formato reconhecido'})")
+
+
+# ----------------------------------------------------------------------------- descobrir categorias
+# Para lojas cujas categorias não se conhecem de antemão: url = "https://loja.pt/#descobrir:monitor|grafica"
+# Abre a página inicial, junta os links do mesmo site cujo endereço ou texto bate com a expressão
+# e lê cada um com o leitor genérico.
+_JS_LINKS = r"""
+() => [...document.querySelectorAll('a[href]')].map(a => [a.href.split('#')[0], (a.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80)])
+"""
+_NAO_CATEGORIA = re.compile(r"login|conta|account|carrinho|cart|checkout|contact|ajuda|help|faq|blog|noticia|"
+                            r"termos|privacidade|cookies|politica|envios|devolu|lojas|stores|marcas?$|wishlist|"
+                            r"\.(jpg|png|pdf)$|mailto:|tel:|javascript:", re.I)
+
+
+def descobrir_e_listar(nav, url: str, max_paginas: int, pausa: float, max_categorias: int = 10) -> Iterator[Produto]:
+    from listagens import abrir
+    base, _, padrao = url.partition("#descobrir:")
+    host = urlparse(base).netloc
+    loja = _loja(host)
+    alvo = re.compile(padrao or r"promo|outlet|campanha|oferta|monitor|gr[aá]fica", re.I)
+    p = nav.pagina
+    try:
+        resp = abrir(p, base)
+    except Exception as e:
+        print(f"  [{loja}] não abriu a página inicial: {str(e)[:120]}")
+        return
+    if resp and resp.status in (403, 429, 503):
+        print(f"  [{loja}] bloqueada (HTTP {resp.status}): saltada, não se contorna")
+        return
+    p.wait_for_timeout(3000)
+    vistos, cats = set(), []
+    for href, texto in p.evaluate(_JS_LINKS):
+        h = urlparse(href)
+        if h.netloc.replace("www.", "") != host.replace("www.", "") or href in vistos or h.path in ("", "/"):
+            continue
+        vistos.add(href)
+        if _NAO_CATEGORIA.search(href) or re.search(r"fotogr", href + texto, re.I) or not (alvo.search(h.path) or alvo.search(texto)):
+            continue
+        # endereços muito compridos ou com números longos costumam ser produtos, não categorias
+        if len(h.path) > 90 or re.search(r"\d{5,}", h.path):
+            continue
+        cats.append((href, texto))
+    if not cats:
+        print(f"  [{loja}] não encontrei categorias na página inicial ({len(vistos)} links)")
+        return
+    # promoções e outlet primeiro (é onde aparecem mais erros), depois as outras
+    cats.sort(key=lambda c: 0 if re.search(r"promo|outlet|oferta|campanha|saldo|black|desconto", c[0] + c[1], re.I) else 1)
+    print(f"  [{loja}] categorias encontradas: " + ", ".join((t or urlparse(u).path)[:30] for u, t in cats[:max_categorias]))
+    produtos_vistos: set[str] = set()
+    for href, _ in cats[:max_categorias]:
+        for prod in listar_tentativa(nav, href, max_paginas, pausa):
+            if prod.url not in produtos_vistos:
+                produtos_vistos.add(prod.url)
+                yield prod
+        if loja in _bloqueadas:
+            return
+        p.wait_for_timeout(int((pausa + random.uniform(0, 1.5)) * 1000))

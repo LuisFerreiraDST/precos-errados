@@ -249,7 +249,10 @@ def listar_darty(nav: Navegador, url: str, max_paginas: int, pausa: float) -> It
 
 def listar(nav: Navegador, url: str, max_paginas: int, pausa: float) -> Iterator[Produto]:
     host = urlparse(url).netloc
-    if "worten" in host:
+    if "#descobrir:" in url:
+        from tentativa import descobrir_e_listar
+        yield from descobrir_e_listar(nav, url, max_paginas, pausa)
+    elif "worten" in host:
         yield from listar_worten(nav, url, max_paginas, pausa)
     elif "radiopopular" in host:
         yield from listar_radiopopular(nav, url, max_paginas, pausa)
@@ -289,4 +292,6 @@ def listar(nav: Navegador, url: str, max_paginas: int, pausa: float) -> Iterator
         from tentativa import listar_tentativa
         yield from listar_tentativa(nav, url, max_paginas, pausa)
     else:
-        print(f"  listagens desta loja não são suportadas: {host}")
+        # loja sem leitor próprio: tenta o leitor genérico (dados estruturados, cartões com preço)
+        from tentativa import listar_tentativa
+        yield from listar_tentativa(nav, url, max_paginas, pausa)

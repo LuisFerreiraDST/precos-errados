@@ -531,6 +531,36 @@ filtro = "dualsense|xbox|8bitdo|razer|scuf|gamesir|nacon|pdp|logitech"
 max_paginas = 3
 preco_minimo = 15
 
+# ------------------------------------------------------- Lojas portuguesas de informática (descoberta automática)
+# Não foi possível abri-las a partir do servidor de desenvolvimento (recusam ligações de fora de Portugal),
+# por isso as categorias são descobertas a cada procura: a app abre a página inicial, segue os links
+# de promoções/outlet primeiro e depois monitores, gráficas, periféricos, RAM e SSD (até 10 categorias).
+# Se uma loja não der preços, aparece a vermelho em /lojas e no ecrã Lojas.
+[[categoria]]
+nome = "Informática PT - Inforpor"
+url = "https://www.inforpor.pt/#descobrir:promo|outlet|oferta|campanha|saldo|desconto|monitor|gr[aá]fica|placa|rato|teclado|headset|auscultador|auricular|mem[oó]ria|ram|ssd|port[aá]til|gaming|perif[eé]ric"
+max_paginas = 2
+
+[[categoria]]
+nome = "Informática PT - PCMontagens"
+url = "https://www.pcmontagens.pt/#descobrir:promo|outlet|oferta|campanha|saldo|desconto|monitor|gr[aá]fica|placa|rato|teclado|headset|auscultador|auricular|mem[oó]ria|ram|ssd|port[aá]til|gaming|perif[eé]ric"
+max_paginas = 2
+
+[[categoria]]
+nome = "Informática PT - Alientech"
+url = "https://www.alientech.pt/#descobrir:promo|outlet|oferta|campanha|saldo|desconto|monitor|gr[aá]fica|placa|rato|teclado|headset|auscultador|auricular|mem[oó]ria|ram|ssd|port[aá]til|gaming|perif[eé]ric"
+max_paginas = 2
+
+[[categoria]]
+nome = "Informática PT - Redcomputer"
+url = "https://www.redcomputer.pt/#descobrir:promo|outlet|oferta|campanha|saldo|desconto|monitor|gr[aá]fica|placa|rato|teclado|headset|auscultador|auricular|mem[oó]ria|ram|ssd|port[aá]til|gaming|perif[eé]ric"
+max_paginas = 2
+
+[[categoria]]
+nome = "Informática PT - König"
+url = "https://www.konig.pt/#descobrir:promo|outlet|oferta|campanha|saldo|desconto|monitor|gr[aá]fica|placa|rato|teclado|headset|auscultador|auricular|mem[oó]ria|ram|ssd|port[aá]til|gaming|perif[eé]ric"
+max_paginas = 2
+
 # ------------------------------------------------------- Coolmod (Espanha, informática e gaming)
 # Leitor próprio (marcas.py): o preço vem partido em euros e cêntimos. Envia para Portugal.
 [[categoria]]

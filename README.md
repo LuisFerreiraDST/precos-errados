@@ -225,6 +225,17 @@ comparados com o preço de produtos novos noutras lojas, nem contam para a lista
 - **Tommy Hilfiger oficial**: saldos de homem. Para senhora, acrescente `https://pt.tommy.com/womens-sale`.
 - **Amazon Espanha**: pesquisas das quatro marcas na secção de moda. É experimental (ver Limitações).
 
+### Mais lojas (2.0.2)
+
+- **Coolmod** (Espanha): gráficas, monitores, ratos, teclados, auscultadores, RAM e SSD.
+- **Sport Zone**: sapatilhas e promoções de homem.
+- **Inforpor, PCMontagens, Alientech, Redcomputer e König**: as categorias são *descobertas* a cada
+  procura. A app abre a página inicial, segue primeiro os links de promoções e outlet (onde aparecem mais
+  erros) e depois os de monitores, gráficas, periféricos, RAM e SSD, até 10 categorias por loja. Qualquer
+  outra loja pode ser juntada assim em `categorias.toml`:
+  `url = "https://loja.pt/#descobrir:promo|outlet|monitor"`.
+- Lojas sem leitor próprio passam a usar o leitor genérico em vez de serem saltadas.
+
 ### Género e tamanhos
 
 Em **Definições → Roupa** escolhe roupa de **homem, mulher ou ambos** e os tamanhos (para 1,77 m e 75 kg: M, cintura 31–32).
