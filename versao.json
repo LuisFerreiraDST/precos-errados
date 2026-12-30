@@ -1,7 +1,7 @@
 {
-  "versao": "2.0.0",
-  "notas": "instalador sem Python, dados à parte, atualizações, histórico de 12 meses",
+  "versao": "2.0.1",
+  "notas": "corrige a gravação de preços; Telegram com /preco, /desejos e fila sem ligação; Coolmod e Sport Zone; histórico mais longo",
   "instalador": "https://github.com/LuisFerreiraDST/precos-errados/raw/downloads/Caca-Precos-Setup.exe",
-  "sha256": "484832f7fdbf571ea88d171c22a76801d6d79a37daebeabd870e07f74d520a77",
+  "sha256": "c4917b771f60f353dede8990d15a7daa769bb82360ab6fb147e84dca87b5694d",
   "zip": "https://codeload.github.com/LuisFerreiraDST/precos-errados/zip/refs/heads/main"
 }
