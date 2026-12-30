@@ -6,7 +6,7 @@ Lojas: Worten, Radio Popular, Globaldata, Castro Electrónica, Auchan, Tek4life,
 
 ## Instalação (Windows)
 
-1. Descarregue **`Caca-Precos-Setup.exe`** (página *Releases* do projeto, ou o ficheiro que lhe mandei) e abra-o.
+1. Descarregue **`Caca-Precos-Setup.exe`** (https://github.com/LuisFerreiraDST/precos-errados/raw/downloads/Caca-Precos-Setup.exe, ou o ficheiro que lhe mandei) e abra-o.
    O Windows pode mostrar "O Windows protegeu o PC", porque o instalador não tem assinatura paga:
    carregue em **Mais informações → Executar mesmo assim**.
 2. Não é preciso instalar Python nem nada: o instalador traz tudo (cerca de 40 MB) e usa o **Edge**

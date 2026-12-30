@@ -28,3 +28,6 @@ rm -rf stage/app/instalador stage/app/instalar.bat stage/app/instalar.sh "stage/
 # 3) Instalador
 makensis -V2 -DVERSAO="$VERSAO" Caca-Precos.nsi
 sha256sum Caca-Precos-Setup.exe
+
+# Publicar uma versão nova (à mão): suba VERSAO em dados.py, construa, ponha o sha256 e a versão em
+# versao.json no ramo main, e substitua o Caca-Precos-Setup.exe do ramo "downloads".
