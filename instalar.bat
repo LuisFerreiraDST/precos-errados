@@ -14,8 +14,8 @@ if not exist .venv python -m venv .venv || (pause & exit /b 1)
 call .venv\Scripts\activate.bat
 python -m pip install --upgrade pip -q
 pip install -r requirements.txt -q || (pause & exit /b 1)
-python -m playwright install chromium || (pause & exit /b 1)
-if not exist config.toml copy config.exemplo.toml config.toml >nul
+rem O Edge do Windows chega; o Chromium fica so como reserva
+python -m playwright install chromium >nul 2>nul
 
 echo.
 echo A criar o atalho no ambiente de trabalho e o arranque com o Windows...

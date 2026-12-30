@@ -6,13 +6,51 @@ Lojas: Worten, Radio Popular, Globaldata, Castro Electrónica, Auchan, Tek4life,
 
 ## Instalação (Windows)
 
-1. Instale o Python 3.11 ou superior em python.org, marcando **"Add Python to PATH"**.
-2. Extraia a pasta e faça duplo clique em **`instalar.bat`** (demora uns minutos na primeira vez).
-3. A app abre sozinha. Vá a **Definições** e ponha o token e o chat ID do Telegram (ver abaixo) e carregue em **Enviar mensagem de teste**.
+1. Descarregue **`Caca-Precos-Setup.exe`** (página *Releases* do projeto, ou o ficheiro que lhe mandei) e abra-o.
+   O Windows pode mostrar "O Windows protegeu o PC", porque o instalador não tem assinatura paga:
+   carregue em **Mais informações → Executar mesmo assim**.
+2. Não é preciso instalar Python nem nada: o instalador traz tudo (cerca de 40 MB) e usa o **Edge**
+   que já vem no Windows para ler as lojas. Instala só para o seu utilizador, sem pedir administrador.
+3. A app abre sozinha. Vá a **Definições**, ponha o token e o chat ID do Telegram (ver abaixo) e carregue
+   em **Enviar mensagem de teste**.
 
-O instalador cria o atalho **Caça-Preços** no ambiente de trabalho e põe a app a arrancar com o Windows, em segundo plano. Se tinha uma versão antiga, apaga também as tarefas antigas do Agendador do Windows (`agendar.bat`), para não haver procuras a dobrar. Para atualizar, extraia a versão nova por cima da pasta e corra `instalar.bat` outra vez: o `config.toml`, a lista de desejos e o histórico ficam.
+Ficam o atalho **Caça-Preços** no ambiente de trabalho e no menu Iniciar, e o arranque com o Windows em
+segundo plano. Desinstala-se em *Definições do Windows → Aplicações*.
 
-Em Mac/Linux: `bash instalar.sh` e depois `.venv/bin/python app.py`.
+### Onde ficam os seus dados
+
+O programa e os dados estão separados:
+
+- programa: `%LOCALAPPDATA%\Programs\Caça-Preços` (substituído em cada atualização);
+- **dados**: `%LOCALAPPDATA%\Caça-Preços`: definições (`config.toml`), lista de desejos (`desejos.toml`),
+  histórico de preços e silenciados (`precos.db`), registos. **Nenhuma atualização nem desinstalação lhes toca.**
+
+Se vem de uma versão antiga (pasta com `instalar.bat`), na primeira vez a app copia de lá as definições, os
+desejos e o histórico para a pasta de dados. A pasta antiga pode depois ser apagada.
+
+### Atualizar
+
+Em **Definições → Versão e dados → Procurar atualização**. Se houver versão nova, **Instalar** descarrega o
+instalador novo, confirma a impressão digital (SHA-256), fecha a app, instala e volta a abri-la. A app também
+verifica sozinha de 6 em 6 horas e avisa no Início. Só lê o ficheiro `versao.json` do repositório público
+do projeto; nada seu é enviado.
+
+### Sem instalador (Python)
+
+Quem preferir: instale o Python 3.11+ ("Add Python to PATH"), extraia o zip e corra `instalar.bat`
+(Mac/Linux: `bash instalar.sh` e `.venv/bin/python app.py`). Os dados ficam na mesma pasta de dados.
+
+### Afinar com os seus dados
+
+Depois de uns dias de uso, em **Definições → Criar pacote de diagnóstico** é criado um zip com o registo e
+as estatísticas (sem o token nem o chat do Telegram). Mande-mo e eu ajusto os limites.
+
+### Histórico de 12 meses
+
+Além das leituras completas (60 dias), fica um resumo por dia de cada produto durante 400 dias. Serve para
+dizer "o preço mais baixo dos últimos 12 meses" (sobe a nota), "já esteve mais barato a 80 € em março"
+(desce a nota) e "há um ano, nesta altura, esteve a X €: costuma baixar nesta época". O gráfico de cada
+produto mostra o ano inteiro.
 
 ## A app
 

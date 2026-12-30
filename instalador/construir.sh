@@ -19,7 +19,7 @@ mkdir -p stage/python/Lib/site-packages
 for w in "$TMP"/wheels/*.whl; do unzip -q -o "$w" -d stage/python/Lib/site-packages; done
 # o Python embutido só vê o que está no ficheiro ._pth
 PTH=$(ls stage/python/python3*._pth)
-printf 'python313.zip\n.\nLib\\site-packages\nimport site\n' > "$PTH"
+printf 'python313.zip\n.\nLib\\site-packages\n..\\app\nimport site\n' > "$PTH"
 
 # 2) O programa (o que está no git, sem os scripts da instalação antiga)
 git -C "$RAIZ" archive HEAD | tar -x -C stage/app
