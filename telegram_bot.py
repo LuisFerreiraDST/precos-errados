@@ -21,7 +21,8 @@ from pathlib import Path
 import requests
 
 PASTA = Path(__file__).resolve().parent
-OFFSET = PASTA / ".telegram_offset"
+from dados import DADOS  # noqa: E402
+OFFSET = DADOS / ".telegram_offset"
 
 _PALAVRAS_FORA = {
     "de", "da", "do", "das", "dos", "para", "com", "e", "o", "a", "os", "as", "em", "cor", "the", "and", "with",

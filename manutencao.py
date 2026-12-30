@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 PASTA = Path(__file__).resolve().parent
+from dados import DADOS  # noqa: E402
 
 
 def _feito(db, chave: str) -> bool:
@@ -49,7 +50,7 @@ def dados_semana(db, cfg: dict) -> dict:
     try:
         from desejos import calcular_alvos, carregar
 
-        lista = carregar(PASTA / "desejos.toml")
+        lista = carregar(DADOS / "desejos.toml")
         calcular_alvos(db, lista, cfg)
         dia7 = (datetime.now(timezone.utc) - timedelta(days=3)).isoformat()
         for d in lista:
@@ -95,7 +96,7 @@ def pasta_copias(cfg: dict) -> Path:
     one = os.environ.get("OneDrive") or os.environ.get("OneDriveConsumer")
     if one and Path(one).is_dir():
         return Path(one) / "Caça-Preços (cópias)"
-    return PASTA / "copias"
+    return DADOS / "copias"
 
 
 def copia_seguranca(db: sqlite3.Connection, cfg: dict, forcar: bool = False) -> Path | None:
@@ -115,9 +116,9 @@ def copia_seguranca(db: sqlite3.Connection, cfg: dict, forcar: bool = False) -> 
         with alvo:
             db.backup(alvo)
         alvo.close()
-        for nome in ("desejos.toml", "categorias.toml", "config.toml"):
-            if (PASTA / nome).exists():
-                shutil.copy2(PASTA / nome, destino / nome)
+        for origem in (DADOS / "desejos.toml", DADOS / "config.toml", PASTA / "categorias.toml"):
+            if origem.exists():
+                shutil.copy2(origem, destino / origem.name)
         guardar = max(1, int(cfg.get("copias_a_guardar", 14)))
         antigas = sorted(p for p in base.iterdir() if p.is_dir() and len(p.name) == 10 and p.name[4] == "-")
         for velha in antigas[:-guardar]:

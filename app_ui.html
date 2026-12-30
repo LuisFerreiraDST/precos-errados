@@ -207,6 +207,8 @@ const VISTAS = {
     if (e.campanha && e.campanha.length) av.push(`🏷️ <b>Época de descontos</b> em ${esc(e.campanha.join(', '))}: os limites subiram sozinhos para não encher o Telegram com descontos normais.`);
     if (e.bot && e.bot.erro) av.push(`Botões do Telegram parados: ${esc(e.bot.erro)}`);
     $('#avisosInicio').innerHTML = av.map(t => `<div class="aviso">${t}</div>`).join('');
+    api('atualizacao').then(r => { if (r.disponivel && $('#avisosInicio')) $('#avisosInicio').insertAdjacentHTML('beforeend',
+      `<div class="aviso">⬆️ Há uma versão nova do Caça-Preços (${esc(r.nova)}). <a href="#" onclick="ir('definicoes');return false">Instalar em Definições</a></div>`); }).catch(() => {});
     $('#cartoes').innerHTML = [[e.produtos, 'produtos vigiados'], [e.lidos_24h, 'preços lidos em 24 h'], [e.avisos_7d.erro || 0, 'possíveis erros (7 dias)'],
       [e.avisos_7d.promocao || 0, 'promoções (7 dias)'], [e.avisos_7d.alvo || 0, 'preços-alvo (7 dias)']]
       .map(([n, l]) => `<div class="cartao"><div class="n">${(n ?? 0).toLocaleString('pt-PT')}</div><div class="l">${l}</div></div>`).join('');
@@ -332,7 +334,7 @@ const VISTAS = {
 
   async definicoes() {
     const d = await api('definicoes');
-    $('main').innerHTML = `<h1>Definições</h1><p class="sub">Tudo fica guardado no seu computador (config.toml).</p>
+    $('main').innerHTML = `<h1>Definições</h1><p class="sub">Tudo fica guardado no seu computador, numa pasta própria que as atualizações não tocam.</p>
       ${d.telegram_configurado ? '' : '<div class="aviso">O Telegram ainda não está configurado: sem ele não recebe avisos no telemóvel.</div>'}
       <h2>Telegram</h2><div class="painel form">
         <label>Token do bot</label><input id="tok" type="password" placeholder="${d.telegram_token_fim ? '••••••••' + esc(d.telegram_token_fim) + ' (deixe vazio para manter)' : 'cole o token do @BotFather'}">
@@ -364,6 +366,13 @@ const VISTAS = {
         <label>Avisos de roupa de</label><select id="gen">${[['homem', 'Homem'], ['mulher', 'Mulher'], ['ambos', 'Ambos']].map(([v, l]) => `<option value="${v}" ${v === d.genero ? 'selected' : ''}>${l}</option>`).join('')}</select>
         <label>Tamanhos</label><input id="tam" value="${esc(d.tamanhos.join(' '))}">
         <div class="ajuda">Separados por espaços: parte de cima (M), cintura das calças (31 32) e sapatilhas (40 41). Vazio = todos.</div></div>
+      <h2>Versão e dados</h2><div class="painel form">
+        <label>Versão</label><div><b>${esc(d.versao)}</b> <span id="atuInfo" style="color:var(--suave)"></span>
+          <div style="margin-top:8px"><button class="btn sec" id="atuVer">Procurar atualização</button> <button class="btn" id="atuInst" style="display:none">Instalar</button></div></div>
+        <div class="ajuda">A atualização substitui só o programa: definições, desejos e histórico ficam.</div>
+        <label>Pasta dos seus dados</label><div><code style="font-size:12px">${esc(d.pasta_dados)}</code>${d.windows ? ' <button class="btn sec" id="abrirDados">Abrir</button>' : ''}</div>
+        <label>Diagnóstico</label><div><button class="btn sec" id="diag">Criar pacote de diagnóstico</button></div>
+        <div class="ajuda">Um zip com o registo e as estatísticas (sem o token nem o chat do Telegram) para afinar os limites com os seus dados reais.</div></div>
       <div style="display:flex;gap:10px;margin-top:20px"><button class="btn" id="gravar">Gravar</button><span style="flex:1"></span><button class="btn perigo" id="sair">Fechar o Caça-Preços por completo</button></div>`;
     $('#gravar').onclick = async () => {
       const novo = {telegram_chat_id: $('#chat').value, procura_automatica: $('#auto').checked, intervalo_eletronica_min: +$('#iE').value,
@@ -374,6 +383,16 @@ const VISTAS = {
       if ($('#arr')) novo.arranque_windows = $('#arr').checked;
       try { await api('definicoes', novo); toast('Gravado'); VISTAS.definicoes(); } catch (e) { toast('Erro: ' + e.message); }
     };
+    const mostrarAtu = r => { $('#atuInfo').textContent = r.disponivel ? `— há uma versão nova: ${r.nova}${r.notas ? ' (' + r.notas + ')' : ''}` : (r.erro ? '— ' + r.erro : '— é a mais recente');
+      $('#atuInst').style.display = r.disponivel ? '' : 'none'; $('#atuInst').textContent = 'Instalar ' + (r.nova || ''); };
+    api('atualizacao').then(mostrarAtu).catch(() => {});
+    $('#atuVer').onclick = async () => { $('#atuInfo').textContent = '— a ver…'; mostrarAtu(await api('atualizacao?forcar=1')); };
+    $('#atuInst').onclick = async () => { if (!confirm('Instalar a versão nova? O Caça-Preços fecha e volta a abrir sozinho (os seus dados ficam).')) return;
+      $('#atuInst').disabled = true; try { const r = await api('atualizar', {}); if (!r.ok) { toast(r.erro); $('#atuInst').disabled = false; return; }
+        document.body.innerHTML = '<div class="vazio" style="margin:auto">A instalar a versão nova… O Caça-Preços volta a abrir dentro de momentos.</div>';
+        if (r.modo === 'reinicio') setTimeout(() => location.reload(), 12000); } catch (e) { toast('Erro: ' + e.message); $('#atuInst').disabled = false; } };
+    if ($('#abrirDados')) $('#abrirDados').onclick = () => api('abrir-dados', {});
+    $('#diag').onclick = async () => { $('#diag').disabled = true; try { const r = await api('diagnostico', {}); toast('Criado: ' + r.ficheiro); } catch (e) { toast('Erro: ' + e.message); } $('#diag').disabled = false; };
     $('#copAgora').onclick = async () => { const r = await api('copia', {}); toast(r.ok ? 'Cópia feita em ' + r.pasta : 'A cópia falhou: veja o registo'); };
     $('#semAgora').onclick = async () => { const r = await api('semanal', {}); toast(r.ok ? 'Resumo enviado: veja o Telegram' : 'Não foi enviado: confira o Telegram'); };
     $('#testar').onclick = async () => { $('#testar').disabled = true; const r = await api('telegram/testar', {}); $('#testar').disabled = false;

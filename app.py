@@ -36,11 +36,13 @@ from urllib.request import urlopen
 PASTA = Path(__file__).resolve().parent
 sys.path.insert(0, str(PASTA))
 os.chdir(PASTA)
+from dados import DADOS, VERSAO, preparar  # noqa: E402
+preparar()
 
 # Sem consola (pythonw) o print não tem para onde ir: vai para app.log
 if sys.stdout is None or not sys.stdout.isatty():
     try:
-        _log = open(PASTA / "app.log", "a", encoding="utf-8", buffering=1)
+        _log = open(DADOS / "app.log", "a", encoding="utf-8", buffering=1)
         sys.stdout = sys.stderr = _log
     except OSError:
         pass
@@ -48,10 +50,10 @@ if sys.stdout is None or not sys.stdout.isatty():
 import monitor  # noqa: E402
 from desejos import calcular_alvos, carregar as carregar_desejos  # noqa: E402
 
-CONFIG = PASTA / "config.toml"
-DESEJOS = PASTA / "desejos.toml"
+CONFIG = DADOS / "config.toml"
+DESEJOS = DADOS / "desejos.toml"
 CATEGORIAS = PASTA / "categorias.toml"
-REGISTO = PASTA / "monitor.log"
+REGISTO = DADOS / "monitor.log"
 UI = PASTA / "app_ui.html"
 
 # Lojas como aparecem na app; cada uma corresponde a categorias de categorias.toml pelo início do nome
@@ -142,7 +144,7 @@ class Motor:
         self.fila: list[str] = []
         self.parar = threading.Event()
         self.acordar = threading.Event()  # um pedido novo não espera pela próxima volta
-        estado = PASTA / ".estado_app.json"
+        estado = DADOS / ".estado_app.json"
         try:
             self.ultima = json.loads(estado.read_text())
         except (OSError, ValueError):
@@ -150,7 +152,7 @@ class Motor:
 
     def _gravar_estado(self):
         try:
-            (PASTA / ".estado_app.json").write_text(json.dumps(self.ultima))
+            (DADOS / ".estado_app.json").write_text(json.dumps(self.ultima))
         except OSError:
             pass
 
@@ -208,6 +210,7 @@ class Motor:
                         manutencao.resumo_semanal(db, cfg())
                     finally:
                         db.close()
+                    ver_atualizacao()  # no máximo de 6 em 6 horas
             except Exception:
                 traceback.print_exc()
             self.acordar.wait(15)
@@ -375,6 +378,11 @@ def produto(url: str) -> dict:
                           (SELECT preco FROM precos WHERE url=pr.url ORDER BY quando DESC LIMIT 1)
                    FROM produtos pr WHERE pr.modelo=? AND pr.url<>? AND pr.ativo=1""", (p["modelo"], url)) if v]
             outras.sort(key=lambda x: x["preco"])
+        # Antes das leituras completas (60 dias), o resumo diário de 12 meses
+        primeiro = hist[0]["quando"][:10] if hist else "9999"
+        antigos = [dict(quando=d + "T12:00:00+00:00", preco=m, ref=None) for d, m in db.execute(
+            "SELECT dia, minimo FROM precos_dia WHERE url=? AND dia<? ORDER BY dia", (url, primeiro))]
+        hist = antigos + hist
         precos = [h["preco"] for h in hist]
         return {
             "url": url, "loja": NOMES_LOJA_BD.get(p["loja"], p["loja"]), "nome": p["nome"], "historico": hist,
@@ -524,6 +532,41 @@ def manutencao_agora(o_que: str) -> dict:
         db.close()
 
 
+ATUALIZACAO: dict = {}
+
+
+def ver_atualizacao(forcar: bool = False) -> dict:
+    import atualizar
+    if forcar or not ATUALIZACAO or time.time() - ATUALIZACAO.get("_quando", 0) > 6 * 3600:
+        r = atualizar.verificar()
+        r["_quando"] = time.time()
+        ATUALIZACAO.clear()
+        ATUALIZACAO.update(r)
+    return {k: v for k, v in ATUALIZACAO.items() if k not in ("info", "_quando")}
+
+
+def fazer_atualizacao() -> dict:
+    import atualizar
+    r = ver_atualizacao(forcar=True)
+    if not r.get("disponivel"):
+        return {"ok": False, "erro": r.get("erro") or "já tem a versão mais recente"}
+    modo = atualizar.instalar(ATUALIZACAO["info"])
+    threading.Timer(1.0, sair).start()  # fecha para o instalador / a versão nova poder arrancar
+    return {"ok": True, "modo": modo}
+
+
+def gerar_diagnostico() -> dict:
+    import diagnostico
+    db = monitor.abrir_bd(cfg())
+    try:
+        caminho = diagnostico.gerar(db, cfg())
+    finally:
+        db.close()
+    if os.name == "nt":  # mostra o ficheiro no Explorador
+        subprocess.Popen(["explorer", "/select,", caminho])
+    return {"ok": True, "ficheiro": caminho}
+
+
 def lojas() -> list[dict]:
     c = cfg()
     desligadas = set(c.get("lojas_desligadas", []))
@@ -570,6 +613,8 @@ def definicoes() -> dict:
         "pasta_copias_efetiva": str(__import__("manutencao").pasta_copias(c)),
         "arranque_windows": _atalho_arranque().exists() if os.name == "nt" else False,
         "windows": os.name == "nt",
+        "versao": VERSAO,
+        "pasta_dados": str(DADOS),
     }
 
 
@@ -668,7 +713,7 @@ def abrir_janela(url: str) -> None:
             candidatos += [Path(base) / "Microsoft/Edge/Application/msedge.exe", Path(base) / "Google/Chrome/Application/chrome.exe"]
     else:
         candidatos += [Path(p) for p in filter(None, (shutil.which("google-chrome"), shutil.which("chromium"), shutil.which("microsoft-edge")))]
-    perfil = PASTA / ".janela"
+    perfil = DADOS / ".janela"
     for exe in candidatos:
         if exe.exists():
             try:
@@ -747,6 +792,8 @@ class Pedido(BaseHTTPRequestHandler):
                 self._json(lojas())
             elif u.path == "/api/definicoes":
                 self._json(definicoes())
+            elif u.path == "/api/atualizacao":
+                self._json(ver_atualizacao(q.get("forcar") == "1"))
             elif u.path == "/api/ignorados":
                 self._json(ignorados())
             elif u.path == "/api/registo":
@@ -785,6 +832,14 @@ class Pedido(BaseHTTPRequestHandler):
             elif u.path == "/api/ignorar":
                 ignorar(d["url"], bool(d.get("ligar", True)))
                 self._json({"ok": True})
+            elif u.path == "/api/atualizar":
+                self._json(fazer_atualizacao())
+            elif u.path == "/api/diagnostico":
+                self._json(gerar_diagnostico())
+            elif u.path == "/api/abrir-dados":
+                if os.name == "nt":
+                    os.startfile(DADOS)  # noqa: S606
+                self._json({"ok": True, "pasta": str(DADOS)})
             elif u.path == "/api/copia":
                 self._json(manutencao_agora("copia"))
             elif u.path == "/api/semanal":
@@ -838,12 +893,15 @@ def main():
     porta = int(cfg().get("app_porta", 8765))
     url = f"http://127.0.0.1:{porta}/"
     fundo = "--fundo" in sys.argv
+    if "--depois-de-atualizar" in sys.argv:  # espera que a versão antiga feche
+        for _ in range(30):
+            if not ja_a_correr(porta):
+                break
+            time.sleep(1)
     if ja_a_correr(porta):
         if not fundo:
             abrir_janela(url)
         return
-    if not CONFIG.exists() and (PASTA / "config.exemplo.toml").exists():
-        shutil.copy(PASTA / "config.exemplo.toml", CONFIG)
     SERVIDOR = ThreadingHTTPServer(("127.0.0.1", porta), Pedido)
     SERVIDOR.daemon_threads = True
     print(f"{datetime.now():%d/%m %H:%M} Caça-Preços a correr em {url}")

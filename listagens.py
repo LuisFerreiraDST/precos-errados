@@ -80,7 +80,17 @@ class Navegador:
 
         self._pw = sync_playwright().start()
         exe = executavel or os.environ.get("CHROMIUM_PATH") or None
-        self._browser = self._pw.chromium.launch(executable_path=exe)
+        self._browser = None
+        if not exe and os.name == "nt":
+            # No Windows usa o Edge que já vem instalado (não é preciso descarregar o Chromium)
+            for canal in ("msedge", "chrome"):
+                try:
+                    self._browser = self._pw.chromium.launch(channel=canal)
+                    break
+                except Exception:
+                    continue
+        if self._browser is None:
+            self._browser = self._pw.chromium.launch(executable_path=exe)
         self._ctx = self._browser.new_context(user_agent=USER_AGENT, locale="pt-PT", viewport={"width": 1366, "height": 900})
         # Imagens e tipos de letra não são precisos: poupa banda à loja e a nós
         self._ctx.route(

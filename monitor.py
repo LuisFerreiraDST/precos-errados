@@ -32,6 +32,7 @@ from lojas import ErroLeitura, LEITORES, Produto, ler_produto
 from notificar import enviar, enviar_avaria, enviar_resumo
 
 PASTA = Path(__file__).resolve().parent
+from dados import DADOS, preparar  # noqa: E402  (dados do utilizador, fora da pasta do programa)
 CONFIG_PADRAO = {
     "base_dados": "precos.db",
     "pausa_segundos": 4.0,            # espera entre pedidos à mesma loja (seja simpático)
@@ -136,7 +137,7 @@ def carregar_config(caminho: Path) -> dict:
 def abrir_bd(cfg: dict) -> sqlite3.Connection:
     caminho = Path(cfg["base_dados"])
     if not caminho.is_absolute():
-        caminho = PASTA / caminho
+        caminho = DADOS / caminho
     db = sqlite3.connect(caminho, timeout=30)
     # WAL: a app pode ler enquanto uma procura escreve
     db.execute("PRAGMA journal_mode=WAL")
@@ -170,6 +171,8 @@ def abrir_bd(cfg: dict) -> sqlite3.Connection:
         if col not in col_alertas:
             db.execute(f"ALTER TABLE alertas ADD COLUMN {col} {tipo}")
     db.execute("CREATE INDEX IF NOT EXISTS i_modelo ON produtos(modelo)")
+    import historico
+    historico.criar(db)
     return db
 
 
@@ -240,7 +243,7 @@ def verificar(db: sqlite3.Connection, cfg: dict, sessao, limite: int | None) -> 
     print(f"A verificar {len(urls)} produtos…")
     from desejos import calcular_alvos, carregar
 
-    desejos = carregar(PASTA / "desejos.toml")
+    desejos = carregar(DADOS / "desejos.toml")
     calcular_alvos(db, desejos, cfg)
     alertas: list[Alerta] = []
     ultimo_pedido: dict[str, float] = {}
@@ -332,6 +335,8 @@ def registar(
     limite = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
     if not ultimo or abs(ultimo[0] - p.preco) >= 0.01 or ultimo[1] < limite:
         db.execute("INSERT INTO precos VALUES (?,?,?,?)", (url, agora(), p.preco, p.preco_referencia))
+    import historico
+    historico.guardar(db, url, p.preco)
     if stats is not None and historico:
         c = stats.setdefault(p.loja, [0, 0])
         c[0] += 1
@@ -343,6 +348,9 @@ def registar(
     for a in avaliar(p, historico, outros, cfg, irmaos, oficial, mesmo_modelo):
         horas = cfg["horas_entre_alertas_repetidos"] if a.nivel == "erro" else cfg["horas_entre_promocoes_repetidas"]
         if not ja_avisado(db, url, p.preco, horas):
+            historico.ajustar(a, historico.resumo_ano(db, url))
+            if a.nivel == "promocao" and (a.pontuacao or 0) < cfg.get("pontuacao_minima_promocao", 35):
+                continue
             cur = db.execute(
                 "INSERT INTO alertas(url, quando, preco, motivo, nivel, pontuacao, razoes, preco_normal) VALUES (?,?,?,?,?,?,?,?)",
                 (url, agora(), p.preco, a.motivo, a.nivel, a.pontuacao, json.dumps(a.razoes or [], ensure_ascii=False), a.preco_justo or a.preco_normal),
@@ -372,7 +380,7 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
 
     from desejos import carregar
 
-    desejos = carregar(PASTA / "desejos.toml")
+    desejos = carregar(DADOS / "desejos.toml")
     if desejos:
         from desejos import calcular_alvos
 
@@ -653,6 +661,8 @@ def limpar(db: sqlite3.Connection, cfg: dict) -> None:
         db.execute(f"DELETE FROM {tabela} WHERE quando < ?", (desde,))
     ano = (datetime.now(timezone.utc) - timedelta(days=365)).date().isoformat()
     db.execute("DELETE FROM estatisticas WHERE dia < ?", (ano,))
+    import historico
+    historico.limpar(db)
     db.commit()
 
 
@@ -712,7 +722,7 @@ def listar(db) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--config", default=str(PASTA / "config.toml"))
+    ap.add_argument("--config", default=str(DADOS / "config.toml"))
     sub = ap.add_subparsers(dest="cmd", required=True)
     a = sub.add_parser("adicionar"); a.add_argument("urls", nargs="*"); a.add_argument("--ficheiro")
     w = sub.add_parser("descobrir-worten"); w.add_argument("palavras", nargs="+")
@@ -724,6 +734,7 @@ def main() -> None:
     sub.add_parser("listar"); sub.add_parser("testar-aviso"); sub.add_parser("configurar")
     rel = sub.add_parser("relatorio"); rel.add_argument("--nao-abrir", action="store_true")
     args = ap.parse_args()
+    preparar()
 
     if args.cmd == "configurar":
         configurar(Path(args.config))
@@ -751,7 +762,7 @@ def main() -> None:
     elif args.cmd == "relatorio":
         from relatorio import gerar
 
-        gerar(db, PASTA / "relatorio.html", abrir=not args.nao_abrir)
+        gerar(db, DADOS / "relatorio.html", abrir=not args.nao_abrir)
     elif args.cmd == "listar":
         listar(db)
     elif args.cmd == "testar-aviso":
