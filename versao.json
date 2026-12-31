@@ -1,7 +1,7 @@
 {
-  "versao": "2.0.3",
-  "notas": "deteta preços mal escritos (vírgula, algarismo a menos, 1 €); MediaMarkt Espanha",
+  "versao": "2.0.4",
+  "notas": "menos alarmes falsos nos preços mal escritos",
   "instalador": "https://github.com/LuisFerreiraDST/precos-errados/raw/downloads/Caca-Precos-Setup.exe",
-  "sha256": "37104c0b45a0af9677d3cf067c83f83041ea173f078bae593269b2b300bd70c3",
+  "sha256": "1a6035775213e4e52753346d6aaa115ff7bdaf352ae08179bd3785c3e80116f2",
   "zip": "https://codeload.github.com/LuisFerreiraDST/precos-errados/zip/refs/heads/main"
 }
