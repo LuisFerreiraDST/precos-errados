@@ -6,7 +6,7 @@ com o mesmo produto, preço oficial) e procura os padrões típicos:
 
   - vírgula no sítio errado ......... 129,90 € em vez de 1299 € (÷10 ou ÷100)
   - algarismo a menos ............... 199 € em vez de 1199 € / 1999 €
-  - algarismo trocado ............... 249 € em vez de 849 € (só o primeiro algarismo muda)
+  - algarismo trocado ............... 243 € em vez de 843 € (só o primeiro algarismo muda)
   - preço de marcação ............... 0,01 €, 1 €, 0,99 € num produto de centenas de euros
   - preço de outra versão ........... o modelo de 2 TB ao preço do de 512 GB
   - preço sem IVA ................... exatamente o preço ÷ 1,23 (desconto pequeno, mas é engano)
@@ -47,19 +47,21 @@ def procurar(preco: float, referencias: list[tuple[str, float]], variantes: list
         return None
     candidatos: list[Engano] = []
     for fonte, r in refs:
-        if preco in _MARCACAO and r >= 40:
+        riscado = "riscado" in fonte  # o riscado é muitas vezes inflacionado: exige uma diferença maior
+        if preco in _MARCACAO and preco <= r * 0.05 and r >= 40:
             candidatos.append(Engano("marcacao", f"preço de marcação ({_euros(preco)}) num produto de {_euros(r)} ({fonte})", r, True))
         for fator, nome in ((10, "÷10"), (100, "÷100")):
             if _perto(preco * fator, r, 0.06):
                 candidatos.append(Engano("virgula", f"parece a vírgula no sítio errado: {_euros(preco)} em vez de ~{_euros(r)} ({fonte}, {nome})", r, True))
         pi, ri = str(int(round(preco))), str(int(round(r)))
         if preco <= r * 0.6 and len(ri) >= 3:
-            if _sem_um_algarismo(pi, ri):
+            if _sem_um_algarismo(pi, ri) and preco <= r * (0.2 if riscado else 0.35):
                 candidatos.append(Engano("algarismo", f"parece faltar um algarismo: {pi} € em vez de {ri} € ({fonte})", r, True))
-            elif len(pi) == len(ri) and pi[1:] == ri[1:] and pi[0] != ri[0]:
+            # 199,99 e 499,99 acabam igual por serem preços redondos, não por engano: não conta
+            elif not riscado and len(pi) == len(ri) and pi[1:] == ri[1:] and pi[0] != ri[0] and int(ri[1:]) % 50 not in (0, 49):
                 candidatos.append(Engano("trocado", f"só o primeiro algarismo muda: {pi} € em vez de {ri} € ({fonte})", r, True))
-        # Sem IVA: só contra o histórico/outras lojas (descontos de ~19% sobre o riscado coincidem muitas vezes)
-        if "riscado" not in fonte and _perto(preco, r / 1.23, 0.002):
+        # Sem IVA: só contra o histórico do próprio produto (outras lojas podem ter outra versão; descontos de ~19% sobre o riscado coincidem muitas vezes)
+        if "habitual" in fonte and _perto(preco, r / 1.23, 0.002):
             candidatos.append(Engano("iva", f"é o preço sem IVA: {_euros(preco)} = {_euros(r)} ÷ 1,23 ({fonte})", r, False))
     if variantes:
         normal = median(v for _, v in refs)

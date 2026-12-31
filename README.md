@@ -176,12 +176,12 @@ comparado com o riscado, com o habitual do produto, com outras lojas e com o pre
 |---|---|
 | vírgula no sítio errado (÷10, ÷100) | 129,90 € em vez de 1299 € |
 | algarismo a menos | 199 € em vez de 1199 € |
-| primeiro algarismo trocado | 249 € em vez de 849 € |
+| primeiro algarismo trocado (preços não redondos, só contra outras lojas/histórico) | 243 € em vez de 843 € |
 | preço de marcação | 1 € ou 0,01 € num monitor |
-| preço sem IVA (só contra outras lojas/histórico) | 121,94 € = 149,99 € ÷ 1,23 |
+| preço sem IVA (só contra o histórico do produto) | 121,94 € = 149,99 € ÷ 1,23 |
 
-Os quatro primeiros tocam logo como **erro** (✍️ no aviso, com a explicação). Num teste com 612
-produtos reais não houve nenhum falso alarme. Desligar: `detetar_enganos = false` em config.toml.
+Os quatro primeiros tocam logo como **erro** (✍️ no aviso, com a explicação). Saldos com preços
+redondos (199,99 € em vez de 499,99 €) não contam como engano. Desligar: `detetar_enganos = false` em config.toml.
 
 ### Preço estável e avisos repetidos
 
