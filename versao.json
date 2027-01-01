@@ -1,7 +1,7 @@
 {
-  "versao": "2.0.4",
-  "notas": "menos alarmes falsos nos preços mal escritos",
+  "versao": "2.1.0",
+  "notas": "lojas em paralelo, ronda rápida, avisos das comunidades, só os erros fazem som",
   "instalador": "https://github.com/LuisFerreiraDST/precos-errados/raw/downloads/Caca-Precos-Setup.exe",
-  "sha256": "1a6035775213e4e52753346d6aaa115ff7bdaf352ae08179bd3785c3e80116f2",
+  "sha256": "72bd7efd34df0f8a8fce9980781a11b7d3e55cdb7bc424130d8cc8129d903a1f",
   "zip": "https://codeload.github.com/LuisFerreiraDST/precos-errados/zip/refs/heads/main"
 }
