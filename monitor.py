@@ -30,7 +30,7 @@ import requests
 
 from deteccao import Alerta, avaliar
 from lojas import ErroLeitura, LEITORES, Produto, ler_produto
-from notificar import enviar, enviar_avaria, enviar_resumo
+from notificar import enviar, enviar_avaria, enviar_desejos, enviar_resumo
 
 PASTA = Path(__file__).resolve().parent
 from dados import DADOS, preparar  # noqa: E402  (dados do utilizador, fora da pasta do programa)
@@ -77,7 +77,7 @@ CONFIG_PADRAO = {
     "desejos_desconto": 0.20,         # bom desconto: 20% abaixo do habitual (roupa: 0.50 no desejos.toml)
     "desejos_dias_historico": 30,
     "desejos_abaixo_minimo": 0.05,    # e pelo menos 5% abaixo do mais barato visto nos 30 dias
-    "desejos_dias_minimos": 1,        # dias com leituras antes de trocar o alvo fixo pelo automático     # uma mensagem por dia a dizer que o monitor está a correr
+    "desejos_dias_minimos": 5,        # dias com leituras antes de trocar o alvo fixo pelo automático     # uma mensagem por dia a dizer que o monitor está a correr
     "hora_sinal_de_vida": 9,          # a partir desta hora (hora do computador)
     "horas_entre_avisos_avaria": 24,
     "janela_historico": 10,
@@ -101,6 +101,11 @@ CONFIG_PADRAO = {
     "moda_promo_diferenca_irmaos": 0.55,        # caminho para o Chromium, se o Playwright não o encontrar
     # Confirmação na página do produto antes de avisar (confirmar.py)
     "confirmar_na_pagina": True,
+    "lojas_em_paralelo": 3,           # lojas lidas ao mesmo tempo (cada uma ao ritmo normal); 1 = uma de cada vez
+    "categorias_quentes": r"outlet|ofertas|placas gr[aá]ficas|port[aá]teis|apple|iphone|ipad|\bmac|playstation",  # ronda rápida
+    "ronda_rapida_paginas": 2,
+    "so_erros_tocam": True,           # só os possíveis erros fazem som no telemóvel
+    "comunidades": True,              # avisos do Chollometro e Blogdechollos (RSS público)
     "detetar_enganos": True,          # vírgula no sítio errado, algarismo a menos, preço de marcação...
     "confirmar_promocoes_top": 12,        # promoções do resumo confirmadas (as de melhor nota)
     "max_confirmacoes_por_procura": 40,
@@ -142,7 +147,7 @@ def abrir_bd(cfg: dict) -> sqlite3.Connection:
     caminho = Path(cfg["base_dados"])
     if not caminho.is_absolute():
         caminho = DADOS / caminho
-    db = sqlite3.connect(caminho, timeout=30)
+    db = sqlite3.connect(caminho, timeout=120)
     # WAL: a app pode ler enquanto uma procura escreve
     db.execute("PRAGMA journal_mode=WAL")
     db.executescript(
@@ -275,11 +280,12 @@ def verificar(db: sqlite3.Connection, cfg: dict, sessao, limite: int | None) -> 
         ok += 1
         novos = registar(db, p, cfg) + avisar_desejos(db, p, desejos, cfg)
         db.commit()
-        enviar([a for a in novos if a.nivel in ("erro", "alvo")], cfg)  # erros: avisa logo
+        enviar([a for a in novos if a.nivel == "erro"], cfg)  # erros: avisa logo
         alertas += novos
         db.commit()
 
     print(f"Lidos: {ok}  Falhas: {falhas}  Alertas: {sum(a.nivel == 'erro' for a in alertas)}")
+    enviar_desejos(desejos_a_avisar(db, [a for a in alertas if a.nivel == "alvo"]), cfg)
     enviar_resumo([a for a in alertas if a.nivel == "promocao"], cfg)
 
 
@@ -373,14 +379,42 @@ def guardar_preco(db: sqlite3.Connection, p: Produto) -> None:
     historia.guardar(db, p.url, p.preco)
 
 
-def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list[str] | None) -> None:
+# Ronda rápida: nunca a Amazon nem as lojas em tentativa (mais pedidos = mais bloqueios) nem a roupa
+_FORA_DA_RONDA = re.compile(r"^(amazon|tentativa|inform[aá]tica pt|moda)", re.I)
+
+
+def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list[str] | None,
+           rapida: bool = False, loja: str | None = None, parcial: Path | None = None, caminho_config: str | None = None) -> None:
+    """rapida: só as categorias quentes, poucas páginas. loja + parcial: processo filho que lê uma só loja."""
     from listagens import Navegador, listar
+    from paralelo import loja_da_categoria
 
     categorias = tomllib.loads(caminho_categorias.read_text(encoding="utf-8")).get("categoria", [])
     if so:
         categorias = [c for c in categorias if any(s.lower() in c["nome"].lower() for s in so)]
+    if rapida:
+        quente = re.compile(cfg["categorias_quentes"], re.I)
+        categorias = [{**c, "max_paginas": min(c.get("max_paginas", cfg["max_paginas"]), cfg["ronda_rapida_paginas"])}
+                      for c in categorias if quente.search(c["nome"]) and not _FORA_DA_RONDA.search(c["nome"])]
+    if loja:
+        categorias = [c for c in categorias if loja_da_categoria(c) == loja]
     if not categorias:
         print("Nenhuma categoria para varrer.")
+        return
+    grupos: dict[str, int] = {}
+    for c in categorias:
+        grupos[loja_da_categoria(c)] = grupos.get(loja_da_categoria(c), 0) + 1
+    em_paralelo = max(1, min(6, int(cfg.get("lojas_em_paralelo", 3))))
+    if parcial is None and em_paralelo > 1 and len(grupos) > 1:
+        from desejos import alvos_rapidos, carregar
+        from paralelo import correr
+
+        alvos_rapidos(db, carregar(DADOS / "desejos.toml"), cfg)  # uma vez, antes de arrancar as lojas
+        print(f"  {len(categorias)} categorias de {len(grupos)} lojas, {em_paralelo} lojas ao mesmo tempo", flush=True)
+        cmd = [sys.executable, "-u", str(PASTA / "monitor.py"), *(["--config", caminho_config] if caminho_config else []),
+               "varrer", *(so or []), "--categorias", str(caminho_categorias), *(["--rapida"] if rapida else [])]
+        r = correr(grupos, cmd, em_paralelo)
+        terminar_procura(db, cfg, r["alertas"], r["lidos"], rapida)
         return
 
     alertas: list[Alerta] = []
@@ -395,9 +429,9 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
 
     desejos = carregar(DADOS / "desejos.toml")
     if desejos:
-        from desejos import calcular_alvos
+        from desejos import alvos_rapidos
 
-        calcular_alvos(db, desejos, cfg)
+        alvos_rapidos(db, desejos, cfg)
         auto = sum(1 for d in desejos if d.alvo_auto and not d.fixo)
         print(f"  Lista de desejos: {len(desejos)} produtos com preço-alvo ({auto} com alvo automático)", flush=True)
     oficiais = precos_oficiais()
@@ -424,6 +458,7 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
         if a.id:
             db.execute("UPDATE alertas SET confirmado=?, nota_confirmacao=?, minimo_30d=?, nivel=?, pontuacao=?, razoes=? WHERE rowid=?",
                        (c.estado, c.nota, c.minimo_30d, a.nivel, a.pontuacao, json.dumps(a.razoes or [], ensure_ascii=False), a.id))
+            db.commit()  # não prender a base de dados enquanto abre a página seguinte
         print(f"    confirmação: {a.produto.nome[:50]} -> {c.estado} ({c.nota})", flush=True)
         if c.descartar:
             return False
@@ -487,7 +522,7 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
                     # possíveis erros: confirma na página e avisa logo, sem esperar pelo fim
                     erros = [a for a in erros if confirmar_alerta(a)]
                     # a confirmação pode ter mostrado que a loja já teve este preço: passa a promoção
-                    enviar([a for a in erros if a.nivel in ("erro", "alvo")], cfg)
+                    enviar([a for a in erros if a.nivel == "erro"], cfg)
                     db.commit()
                     novos = [a for a in novos if a.nivel == "promocao"] + erros
                 alertas += novos
@@ -508,6 +543,8 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
         promocoes.sort(key=lambda a: (a.pontuacao or 0, a.desconto or 0), reverse=True)
         # As melhores promoções são confirmadas na página antes do resumo
         top = cfg.get("confirmar_promocoes_top", 12)
+        if parcial:
+            top = min(top, 4)  # por loja
         promocoes = [a for i, a in enumerate(promocoes) if i >= top or confirmar_alerta(a)]
         promocoes = [a for a in promocoes if (a.pontuacao or 0) >= cfg.get("pontuacao_minima_promocao", 35) or a.confirmado is None]
         db.commit()
@@ -515,17 +552,69 @@ def varrer(db: sqlite3.Connection, cfg: dict, caminho_categorias: Path, so: list
         if conf:
             conf.fechar()
         nav.fechar()
+    finais = [a for a in alertas if a.nivel != "promocao"] + promocoes
+    if parcial:
+        from paralelo import para_dicionario
+
+        parcial.write_text(json.dumps({"lidos": lidos, "alertas": [para_dicionario(a) for a in finais]}, ensure_ascii=False), encoding="utf-8")
+        return
+    terminar_procura(db, cfg, finais, lidos, rapida)
+
+
+def terminar_procura(db: sqlite3.Connection, cfg: dict, alertas: list[Alerta], lidos: int, rapida: bool) -> None:
+    """Depois de lidas as lojas todas: desejos agrupados, resumo de promoções, estatísticas e manutenção."""
+    from paralelo import de_dicionario, para_dicionario
+
+    promocoes = [a for a in alertas if a.nivel == "promocao"]
+    alvos = [a for a in alertas if a.nivel == "alvo"]
+    n_erros = sum(a.nivel == "erro" for a in alertas)
+    print(f"Total lido: {lidos}  Possíveis erros: {n_erros}  Preços-alvo: {len(alvos)}  Promoções fortes: {len(promocoes)}")
+    enviar_desejos(desejos_a_avisar(db, alvos), cfg)
+    guardadas = DADOS / "promocoes_ronda.json"
+    try:
+        anteriores = [de_dicionario(x) for x in json.loads(guardadas.read_text(encoding="utf-8"))]
+    except (OSError, ValueError, TypeError, KeyError):
+        anteriores = []
+    vistos = {a.produto.url for a in promocoes}
+    promocoes += [a for a in anteriores if a.produto.url not in vistos]
+    if rapida:
+        # Promoções da ronda rápida: seguem no resumo da próxima procura completa (um resumo por hora, não seis)
+        guardadas.write_text(json.dumps([para_dicionario(a) for a in promocoes[:100]], ensure_ascii=False), encoding="utf-8")
+        return
+    guardadas.unlink(missing_ok=True)
+    from desejos import alvos_rapidos, carregar
+
+    desejos = carregar(DADOS / "desejos.toml")
+    alvos_rapidos(db, desejos, cfg, forcar=True)
     guardar_estatisticas(db, desejos)
     limpar(db, cfg)
-    n_erros = sum(a.nivel == "erro" for a in alertas)
-    n_alvos = sum(a.nivel == "alvo" for a in alertas)
-    print(f"Total lido: {lidos}  Possíveis erros: {n_erros}  Preços-alvo: {n_alvos}  Promoções fortes: {len(promocoes)}")
     enviar_resumo(promocoes, cfg)
     sinal_de_vida(db, cfg)
     from manutencao import copia_seguranca, resumo_semanal
 
     resumo_semanal(db, cfg)
     copia_seguranca(db, cfg)
+
+
+def desejos_a_avisar(db: sqlite3.Connection, alvos: list[Alerta], dias: int = 3) -> list[tuple[str, Alerta, int]]:
+    """Um aviso por desejo: o produto mais barato, e quantos outros há. O mesmo desejo só volta a
+    avisar passados `dias` ou se aparecer pelo menos 3 % mais barato."""
+    db.execute("CREATE TABLE IF NOT EXISTS desejos_avisados (nome TEXT PRIMARY KEY, preco REAL, quando TEXT)")
+    grupos: dict[str, list[Alerta]] = {}
+    for a in alvos:
+        nome = a.motivo.removeprefix("preço-alvo atingido: ").split(" (alvo ")[0]
+        grupos.setdefault(nome, []).append(a)
+    desde = (datetime.now(timezone.utc) - timedelta(days=dias)).isoformat()
+    out = []
+    for nome, lista in grupos.items():
+        melhor = min(lista, key=lambda a: a.produto.preco)
+        r = db.execute("SELECT preco FROM desejos_avisados WHERE nome=? AND quando>=?", (nome, desde)).fetchone()
+        if r and melhor.produto.preco > r[0] * 0.97:
+            continue
+        db.execute("INSERT OR REPLACE INTO desejos_avisados VALUES (?,?,?)", (nome, melhor.produto.preco, agora()))
+        out.append((nome, melhor, len({a.produto.url for a in lista}) - 1))
+    db.commit()
+    return out
 
 
 _CORES = (
@@ -746,6 +835,8 @@ def main() -> None:
     v = sub.add_parser("verificar"); v.add_argument("--limite", type=int)
     vr = sub.add_parser("varrer"); vr.add_argument("so", nargs="*", help="só categorias cujo nome contenha isto")
     vr.add_argument("--categorias", default=str(PASTA / "categorias.toml"))
+    vr.add_argument("--rapida", action="store_true", help="só as categorias quentes, poucas páginas")
+    vr.add_argument("--loja", help=argparse.SUPPRESS); vr.add_argument("--parcial", help=argparse.SUPPRESS)
     sub.add_parser("listar"); sub.add_parser("testar-aviso"); sub.add_parser("configurar")
     rel = sub.add_parser("relatorio"); rel.add_argument("--nao-abrir", action="store_true")
     args = ap.parse_args()
@@ -773,7 +864,8 @@ def main() -> None:
     elif args.cmd == "verificar":
         verificar(db, cfg, sessao, args.limite)
     elif args.cmd == "varrer":
-        varrer(db, cfg, Path(args.categorias), args.so)
+        varrer(db, cfg, Path(args.categorias), args.so, args.rapida, args.loja,
+               Path(args.parcial) if args.parcial else None, args.config)
     elif args.cmd == "relatorio":
         from relatorio import gerar
 

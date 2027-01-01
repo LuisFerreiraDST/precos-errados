@@ -57,3 +57,9 @@ telegram_bot_token = ""
 telegram_chat_id = ""
 ntfy_topic = ""                 # ex.: "precos-errados-um-nome-dificil-de-adivinhar"
 
+
+# Rapidez, sons e comunidades (também se mudam em Definições)
+lojas_em_paralelo = 3           # lojas lidas ao mesmo tempo (1 a 6)
+intervalo_rapida_min = 10       # ronda rápida às categorias quentes; 0 = desligada
+so_erros_tocam = true           # desejos, promoções e resumos chegam em silêncio
+comunidades = true              # Chollometro e Blogdechollos (RSS público)

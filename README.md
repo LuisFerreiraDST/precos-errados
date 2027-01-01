@@ -88,6 +88,28 @@ Os cliques e comandos são tratados pela app no computador (tem de estar a corre
 do seu chat. **Nenhum aviso se perde:** sem internet ou com o Telegram em baixo, a mensagem fica guardada e
 segue assim que houver ligação, marcada com a hora original. Respeita também o limite de mensagens do Telegram.
 
+### O que faz som
+
+Só os possíveis erros de preço tocam no telemóvel. Desejos, promoções e resumos chegam em silêncio
+(Definições → *Só os erros fazem som*). Os desejos vêm numa só mensagem por procura, com o produto mais
+barato de cada um; o mesmo desejo só volta a avisar ao fim de 3 dias ou se baixar mais 3 %. As versões
+"SE", "Mini" e "V2 X" não contam para um desejo que não as mencione.
+
+## Rapidez: várias lojas ao mesmo tempo e ronda rápida
+
+- A procura lê 3 lojas ao mesmo tempo (Definições → *Lojas ao mesmo tempo*, 1 a 6). Cada loja continua a
+  receber os pedidos ao mesmo ritmo.
+- Entre as procuras completas há uma **ronda rápida** de 10 em 10 minutos: promoções, outlets, gráficas,
+  portáteis, Apple e PlayStation, no máximo 2 páginas por categoria. Nunca lê a Amazon nem as lojas em
+  tentativa. Mudar as categorias: `categorias_quentes` (expressão regular) em config.toml.
+
+## Comunidades de promoções
+
+De 10 em 10 minutos a app lê os feeds RSS públicos do **Chollometro** e do **Blogdechollos** (Espanha) e avisa
+quando uma publicação nova fala em erro de preço (toca), está a metade do preço normal do mesmo modelo (toca)
+ou bate com um desejo ao preço-alvo (em silêncio). Apanha assim lojas que a app não consegue ler, como a
+Amazon. São publicações de outras pessoas: confirme o preço, o cupão e se envia para Portugal.
+
 ## Antes de avisar: confirmação na página
 
 Antes de mandar um aviso (todos os possíveis erros e preços-alvo e as 12 promoções com melhor nota),

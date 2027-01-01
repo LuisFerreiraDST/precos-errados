@@ -91,6 +91,8 @@ PADROES_APP = {
     "procura_automatica": True,
     "intervalo_eletronica_min": 60,
     "intervalo_moda_min": 180,
+    "intervalo_rapida_min": 10,       # ronda às promoções, outlets e categorias caras; 0 = desligada
+    "intervalo_comunidades_min": 10,
     "lojas_desligadas": [],
 }
 
@@ -138,6 +140,9 @@ def categorias() -> list[dict]:
 
 
 # ------------------------------------------------------------------------ motor
+NOMES_PROCURA = {"eletronica": "procura de eletrónica", "moda": "procura de roupa", "rapida": "ronda rápida"}
+
+
 class Motor:
     """Faz as procuras (uma de cada vez) num processo à parte e agenda as seguintes."""
 
@@ -164,7 +169,7 @@ class Motor:
 
     def filtros(self, tipo: str) -> list[str]:
         desligadas = set(cfg().get("lojas_desligadas", []))
-        return [pref for chave, _, t, pref in LOJAS_APP if (t == tipo or tipo == "tudo") and chave not in desligadas]
+        return [pref for chave, _, t, pref in LOJAS_APP if (t == ("eletronica" if tipo == "rapida" else tipo) or tipo == "tudo") and chave not in desligadas]
 
     def pedir(self, tipo: str) -> bool:
         with self.lock:
@@ -188,7 +193,9 @@ class Motor:
         c = cfg()
         if not c.get("procura_automatica", True):
             return None
-        mins = c["intervalo_eletronica_min"] if tipo == "eletronica" else c["intervalo_moda_min"]
+        mins = c[f"intervalo_{tipo}_min"]
+        if not mins:
+            return None
         return self.ultima.get(tipo, 0) + mins * 60
 
     def ciclo(self):
@@ -196,7 +203,7 @@ class Motor:
         while not self.parar.is_set():
             try:
                 agora = time.time()
-                for tipo in ("eletronica", "moda"):
+                for tipo in ("eletronica", "moda", "rapida"):  # a completa passa à frente da rápida
                     prox = self.proxima(tipo)
                     if prox is not None and agora >= prox and self.filtros(tipo):
                         self.pedir(tipo)
@@ -226,16 +233,19 @@ class Motor:
         filtros = self.filtros(tipo)
         if not filtros:
             return
-        total = sum(1 for c in categorias() if any(f.lower() in c["nome"].lower() for f in filtros))
+        rapida = tipo == "rapida"
+        quente = re.compile(cfg()["categorias_quentes"], re.I)
+        total = sum(1 for c in categorias() if any(f.lower() in c["nome"].lower() for f in filtros)
+                    and (not rapida or (quente.search(c["nome"]) and not monitor._FORA_DA_RONDA.search(c["nome"]))))
         exe = sys.executable
         if exe.lower().endswith("pythonw.exe"):
             exe = exe[:-len("pythonw.exe")] + "python.exe"
-        cmd = [exe, "-u", str(PASTA / "monitor.py"), "varrer", *filtros]
+        cmd = [exe, "-u", str(PASTA / "monitor.py"), "varrer", *filtros, *(["--rapida"] if rapida else [])]
         env = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1"}
         flags = 0x08000000 if os.name == "nt" else 0  # CREATE_NO_WINDOW: sem janela preta
         with self.lock:
             self.atual = {"tipo": tipo, "inicio": time.time(), "total": total, "feitas": 0, "categoria": "a arrancar…"}
-        cab = f"\n===== {datetime.now():%d/%m %H:%M} · procura de {'eletrónica' if tipo == 'eletronica' else 'roupa'} ====="
+        cab = f"\n===== {datetime.now():%d/%m %H:%M} · {NOMES_PROCURA[tipo]} ====="
         self._linha(cab)
         try:
             self.proc = subprocess.Popen(cmd, cwd=PASTA, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -259,6 +269,8 @@ class Motor:
                 self.atual = None
                 self.proc = None
             self.ultima[tipo] = time.time()
+            if tipo == "eletronica":
+                self.ultima["rapida"] = time.time()  # acabou de ler tudo: a ronda rápida espera
             self._gravar_estado()
             Cache.limpar()
 
@@ -277,12 +289,36 @@ class Motor:
         return {
             "a_procurar": atual,
             "fila": fila,
-            "ultima": {t: self.ultima.get(t) for t in ("eletronica", "moda")},
-            "proxima": {t: self.proxima(t) for t in ("eletronica", "moda")},
+            "ultima": {t: self.ultima.get(t) for t in ("eletronica", "moda", "rapida")},
+            "proxima": {t: self.proxima(t) for t in ("eletronica", "moda", "rapida")},
+            "comunidades": COMUNIDADES,
         }
 
 
 MOTOR = Motor()
+
+
+COMUNIDADES: dict = {"quando": None, "lidas": 0, "avisos": 0, "falhas": []}
+
+
+def ciclo_comunidades():
+    """Lê os feeds das comunidades à parte das procuras (são segundos, não precisam do navegador)."""
+    while not MOTOR.parar.is_set():
+        c = cfg()
+        if c.get("comunidades", True):
+            try:
+                import comunidades
+                db = monitor.abrir_bd(c)
+                try:
+                    r = comunidades.verificar(db, c)
+                finally:
+                    db.close()
+                COMUNIDADES.update(quando=time.time(), lidas=r["lidas"], avisos=COMUNIDADES["avisos"] + r["avisos"], falhas=r["falhas"])
+                if r["avisos"] or r["falhas"]:
+                    MOTOR._linha(f"  Comunidades: {r['novas']} publicações novas, {r['avisos']} avisos" + ("; falhou " + "; ".join(r["falhas"]) if r["falhas"] else ""))
+            except Exception:
+                traceback.print_exc()
+        MOTOR.parar.wait(max(5, int(c.get("intervalo_comunidades_min", 10))) * 60)
 
 
 class Cache:
@@ -609,6 +645,10 @@ def definicoes() -> dict:
         "procura_automatica": c.get("procura_automatica", True),
         "intervalo_eletronica_min": c["intervalo_eletronica_min"],
         "intervalo_moda_min": c["intervalo_moda_min"],
+        "intervalo_rapida_min": c["intervalo_rapida_min"],
+        "lojas_em_paralelo": c["lojas_em_paralelo"],
+        "so_erros_tocam": c["so_erros_tocam"],
+        "comunidades": c["comunidades"],
         "avisar_promocoes": c.get("avisar_promocoes", True),
         "pontuacao_minima_promocao": c.get("pontuacao_minima_promocao", 35),
         "sinal_de_vida_diario": c.get("sinal_de_vida_diario", True),
@@ -637,10 +677,11 @@ def gravar_definicoes(d: dict) -> None:
         valores["tamanhos"] = [str(x).strip().upper() for x in t if str(x).strip()]
     if "pasta_copias" in d:
         valores["pasta_copias"] = str(d["pasta_copias"]).strip()
-    for k in ("procura_automatica", "avisar_promocoes", "sinal_de_vida_diario", "confirmar_na_pagina", "resumo_semanal", "copias_seguranca"):
+    for k in ("procura_automatica", "avisar_promocoes", "sinal_de_vida_diario", "confirmar_na_pagina", "resumo_semanal", "copias_seguranca",
+              "so_erros_tocam", "comunidades"):
         if k in d:
             valores[k] = bool(d[k])
-    for k, lo, hi in (("intervalo_eletronica_min", 20, 1440), ("intervalo_moda_min", 30, 2880), ("pontuacao_minima_promocao", 0, 100)):
+    for k, lo, hi in (("intervalo_eletronica_min", 20, 1440), ("intervalo_moda_min", 30, 2880), ("intervalo_rapida_min", 0, 120), ("lojas_em_paralelo", 1, 6), ("pontuacao_minima_promocao", 0, 100)):
         if k in d:
             valores[k] = max(lo, min(hi, int(d[k])))
     if valores:
@@ -920,6 +961,7 @@ def main():
     SERVIDOR.daemon_threads = True
     print(f"{datetime.now():%d/%m %H:%M} Caça-Preços a correr em {url}")
     threading.Thread(target=MOTOR.ciclo, daemon=True).start()
+    threading.Thread(target=ciclo_comunidades, daemon=True).start()
     from telegram_bot import BotTelegram
     BOT = BotTelegram(cfg, lambda: monitor.abrir_bd(cfg()), MOTOR,
                       lambda nome, procurar, preco: juntar_desejo(nome, procurar, preco), MOTOR.parar,

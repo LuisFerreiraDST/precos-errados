@@ -11,6 +11,7 @@ import re
 import tomllib
 import unicodedata
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 from deteccao import Alerta
@@ -25,6 +26,17 @@ _ACESSORIOS = re.compile(
 )
 
 
+# Versões mais baratas ou menores do mesmo nome: "Viper V3 Pro SE" não é um "Viper V3 Pro".
+# Só contam se o desejo não as mencionar.
+_VERSOES = {
+    "SE": re.compile(r"\bSE\b"),  # maiúsculas: "se" também é palavra em português e espanhol
+    "Mini": re.compile(r"\bmini\b(?![\s-]*(?:led|itx|pc|jack|dp|display|hdmi|tower|torre))", re.I),
+    "X": re.compile(r"\bV\d\s?X\b", re.I),
+}
+_GENERICO = re.compile(r"qualquer|cooler|desktop|port[aá]til", re.I)  # desejos de um tipo de produto, não de um modelo
+
+
+@lru_cache(maxsize=60000)
 def _norm(t: str) -> str:
     t = unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode().lower()
     return " ".join(re.sub(r"[^a-z0-9]+", " ", t).split())
@@ -46,6 +58,7 @@ class Desejo:
     alvo_auto: float | None = None   # calculado em cada leitura a partir do histórico
     mediana: float | None = None
     minimo_30d: float | None = None
+    versoes_erradas: list | None = None  # versões a recusar (calculado na primeira vez)
 
     @property
     def alvo(self) -> float:
@@ -62,6 +75,12 @@ class Desejo:
             n = f" {_norm(nome)} "
             if not any(all(f" {w} " in n or (len(w) > 3 and w in n) for w in palavras) for palavras in self.alternativas):
                 return False
+        if self.versoes_erradas is None:
+            pedido = self.nome + " " + " ".join(" ".join(a) for a in self.alternativas) + " " + (self.padrao.pattern if self.padrao else "")
+            self.versoes_erradas = [] if _GENERICO.search(self.nome) else [
+                v for v in _VERSOES.values() if not re.search(v.pattern, pedido, re.I)]
+        if any(v.search(nome) for v in self.versoes_erradas):
+            return False
         if not self.incluir_acessorios and _ACESSORIOS.search(nome):
             return False
         return not (self.excluir and self.excluir.search(nome))
@@ -126,7 +145,7 @@ def calcular_alvos(db, desejos: list[Desejo], cfg: dict) -> None:
                     continue
                 precos.append(preco)
                 dias.add(quando[:10])
-        if len(dias) < cfg.get("desejos_dias_minimos", 1) or len(precos) < 3:
+        if len(dias) < max(5, cfg.get("desejos_dias_minimos", 5)) or len(precos) < 3:
             continue
         desconto = d.desconto if d.desconto is not None else cfg.get("desejos_desconto", 0.20)
         d.mediana = median(precos)
@@ -135,6 +154,39 @@ def calcular_alvos(db, desejos: list[Desejo], cfg: dict) -> None:
         d.minimo_30d = min(precos)
         abaixo = d.abaixo_minimo if d.abaixo_minimo is not None else cfg.get("desejos_abaixo_minimo", 0.05)
         d.alvo_auto = round(min(d.mediana * (1 - desconto), d.minimo_30d * (1 - abaixo)), 2)
+
+
+def alvos_rapidos(db, desejos: list[Desejo], cfg: dict, forcar: bool = False) -> None:
+    """calcular_alvos com o resultado guardado: demora segundos e é preciso em cada loja, de 10 em 10
+    minutos. Recalcula ao fim de 2 horas, se a lista de desejos mudar, ou com forcar."""
+    import json
+    import os
+    import time
+
+    from dados import DADOS
+
+    guardado = DADOS / ".alvos.json"
+    try:
+        marca = (DADOS / "desejos.toml").stat().st_mtime
+    except OSError:
+        marca = 0
+    if not forcar:
+        try:
+            g = json.loads(guardado.read_text(encoding="utf-8"))
+            if g["marca"] == marca and len(g["alvos"]) == len(desejos) and 0 <= time.time() - g["quando"] < 7200:
+                for d, (d.alvo_auto, d.mediana, d.minimo_30d) in zip(desejos, g["alvos"]):
+                    pass
+                return
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+    calcular_alvos(db, desejos, cfg)
+    try:
+        tmp = guardado.with_name(f".alvos.{os.getpid()}.tmp")
+        tmp.write_text(json.dumps({"marca": marca, "quando": time.time(),
+                                   "alvos": [(d.alvo_auto, d.mediana, d.minimo_30d) for d in desejos]}), encoding="utf-8")
+        tmp.replace(guardado)
+    except OSError:
+        pass
 
 
 def verificar_desejos(p: Produto, desejos: list[Desejo]) -> list[Alerta]:

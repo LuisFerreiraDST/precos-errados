@@ -93,12 +93,13 @@ def _enviar_texto(texto: str, cfg: dict, titulo: str, url_click: str | None = No
               f"(token {'ok' if token else 'EM FALTA'}, chat_id {'ok' if chat else 'EM FALTA'}). "
               "Preencha telegram_bot_token e telegram_chat_id em config.toml.")
     if token and chat:
-        estado = _telegram(token, chat, texto, botoes)
+        silencio = prioridade != "high" and cfg.get("so_erros_tocam", True)
+        estado = _telegram(token, chat, texto, botoes, silencio)
         if estado == "ok":
             entregue = True
         elif estado == "repetir":
             # Sem internet ou Telegram em baixo: fica na fila e segue mais tarde (a app tenta de minuto a minuto)
-            _guardar_pendente(texto, botoes)
+            _guardar_pendente(texto, botoes, silencio)
             entregue = True
 
     if topico:
@@ -119,10 +120,11 @@ def _enviar_texto(texto: str, cfg: dict, titulo: str, url_click: str | None = No
 _ultimo_envio = [0.0]
 
 
-def _telegram(token: str, chat: str, texto: str, botoes=None) -> str:
+def _telegram(token: str, chat: str, texto: str, botoes=None, silencio: bool = False) -> str:
     """'ok', 'repetir' (falha passageira) ou 'falhou' (ex.: token errado)."""
     import time
-    dados = {"chat_id": chat, "text": texto[:4096], "disable_web_page_preview": True}
+    dados = {"chat_id": chat, "text": texto[:4096], "disable_web_page_preview": True,
+             "disable_notification": silencio}
     if botoes:
         dados["reply_markup"] = {"inline_keyboard": botoes}
     for tentativa in range(3):
@@ -160,12 +162,12 @@ def _pendentes():
     return DADOS / "telegram_pendentes.jsonl"
 
 
-def _guardar_pendente(texto: str, botoes=None) -> None:
+def _guardar_pendente(texto: str, botoes=None, silencio: bool = False) -> None:
     import json
     from datetime import datetime
     try:
         with open(_pendentes(), "a", encoding="utf-8") as f:
-            f.write(json.dumps({"quando": datetime.now().strftime("%d/%m %H:%M"), "texto": texto, "botoes": botoes},
+            f.write(json.dumps({"quando": datetime.now().strftime("%d/%m %H:%M"), "texto": texto, "botoes": botoes, "silencio": silencio},
                                ensure_ascii=False) + "\n")
         print("[aviso] Telegram indisponível: a mensagem fica guardada e segue quando houver ligação")
     except OSError:
@@ -197,7 +199,7 @@ def reenviar_pendentes(cfg: dict) -> int:
         except ValueError:
             continue
         texto = f"⏰ (de {m.get('quando', '?')}, sem ligação na altura)\n" + m["texto"]
-        if _telegram(token, chat, texto, m.get("botoes")) == "repetir":
+        if _telegram(token, chat, texto, m.get("botoes"), m.get("silencio", False)) == "repetir":
             falta = linhas[i:]
             break
         enviados += 1
@@ -225,6 +227,26 @@ def enviar(alertas: list[Alerta], cfg: dict) -> None:
         texto = formatar(a)
         print(texto, "\n")
         _enviar_texto(texto, cfg, "Preço errado?", a.produto.url.split("#")[0], botoes=_botoes_alerta(a))
+
+
+def enviar_desejos(desejos: list[tuple[str, Alerta, int]], cfg: dict) -> None:
+    """Preços-alvo: uma só mensagem por procura, com o produto mais barato de cada desejo."""
+    if not desejos:
+        return
+    desejos = sorted(desejos, key=lambda d: d[1].produto.preco / (d[1].preco_normal or d[1].produto.preco))
+    for k in range(0, len(desejos), 12):
+        blocos, teclas = [f"🎯 {len(desejos)} desejo(s) ao preço-alvo" if k == 0 else "🎯 (continuação)"], []
+        for i, (nome, a, outros) in enumerate(desejos[k:k + 12], k + 1):
+            p = a.produto
+            blocos.append(f"{i}. {nome}: {p.preco:.2f} € (alvo {a.preco_normal:.2f} €) " + ("✅ " if a.confirmado == "confirmado" else "")
+                          + f"· {NOMES_LOJA.get(p.loja, p.loja)}\n   {p.nome[:80]}" + (f"\n   e mais {outros} ao preço-alvo" if outros else "")
+                          + f"\n   {p.url.split('#')[0]}")
+            if a.id:
+                teclas.append({"text": f"🔕 {i}", "callback_data": f"ign:{a.id}"})
+        texto = "\n\n".join(blocos)
+        print(texto, "\n")
+        _enviar_texto(texto, cfg, "Preço-alvo", prioridade="default",
+                      botoes=[teclas[j:j + 5] for j in range(0, len(teclas), 5)] or None)
 
 
 def enviar_resumo(promocoes: list[Alerta], cfg: dict) -> None:

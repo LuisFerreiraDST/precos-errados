@@ -144,10 +144,11 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => ir(b.data
 function ir(v) { vista = v; document.querySelectorAll('nav button').forEach(b => b.classList.toggle('ativo', b.dataset.v === v)); VISTAS[v](); $('main').scrollTop = 0; }
 
 // ----------------------------------------------------------------- estado (de 3 em 3 s)
+const NOME_PROC = {eletronica: 'A procurar eletrónica', moda: 'A procurar roupa', rapida: 'Ronda rápida'};
 async function atualizarEstado() {
   try { estado = await api('estado'); } catch (e) { $('#rodape').textContent = 'Sem ligação ao motor'; return; }
   const a = estado.a_procurar;
-  $('#rodape').innerHTML = a ? `A procurar ${a.tipo === 'moda' ? 'roupa' : 'eletrónica'}… ${a.feitas}/${a.total}` :
+  $('#rodape').innerHTML = a ? `${NOME_PROC[a.tipo]}… ${a.feitas}/${a.total}` :
     `Próxima procura: ${estado.proxima.eletronica ? hora(estado.proxima.eletronica) : 'manual'}`;
   const n = (estado.avisos_7d.erro || 0) + (estado.avisos_7d.alvo || 0);
   const c = $('#contErros'); c.textContent = n; c.style.display = n ? 'inline' : 'none';
@@ -160,14 +161,15 @@ function desenharEstado() {
   const a = estado.a_procurar;
   if (a) {
     const p = a.total ? Math.min(100, a.feitas / a.total * 100) : 5;
-    el.innerHTML = `<div class="txt"><b>A procurar ${a.tipo === 'moda' ? 'roupa' : 'eletrónica'}</b> · ${a.feitas} de ${a.total} categorias<br>
+    el.innerHTML = `<div class="txt"><b>${NOME_PROC[a.tipo]}</b> · ${a.feitas} de ${a.total} categorias<br>
       <span class="sub" style="margin:0">Última: ${esc(a.categoria)} · começou ${quando(new Date(a.inicio*1000).toISOString())}</span>
       <div class="barra"><i style="width:${p}%"></i></div></div><button class="btn perigo" onclick="cancelar()">Parar</button>`;
   } else {
     const ul = estado.ultima.eletronica;
     el.innerHTML = `<div class="txt"><b>${ul ? 'Em espera' : 'Ainda não procurou'}</b><br><span class="sub" style="margin:0">
       Eletrónica: última ${ul ? quando(new Date(ul*1000).toISOString()) : '—'}, próxima ${estado.proxima.eletronica ? hora(estado.proxima.eletronica) : 'manual'} ·
-      Roupa: próxima ${estado.proxima.moda ? hora(estado.proxima.moda) : 'manual'}${estado.fila.length ? ' · em fila: ' + estado.fila.join(', ') : ''}</span></div>
+      Roupa: próxima ${estado.proxima.moda ? hora(estado.proxima.moda) : 'manual'}${estado.fila.length ? ' · em fila: ' + estado.fila.map(t => ({eletronica: 'eletrónica', moda: 'roupa', rapida: 'ronda rápida'}[t])).join(', ') : ''}<br>
+      Ronda rápida: ${estado.proxima.rapida ? 'próxima ' + hora(estado.proxima.rapida) : 'desligada'} · Comunidades: ${estado.comunidades.quando ? `lidas ${quando(new Date(estado.comunidades.quando*1000).toISOString())}, ${estado.comunidades.avisos} avisos${estado.comunidades.falhas.length ? ' (falhou: ' + esc(estado.comunidades.falhas.join('; ')) + ')' : ''}` : '—'}</span></div>
       <button class="btn" onclick="procurar('eletronica')">Procurar eletrónica</button><button class="btn sec" onclick="procurar('moda')">Procurar roupa</button>`;
   }
 }
@@ -345,16 +347,24 @@ const VISTAS = {
         <label>Procurar sozinho</label><label class="interruptor"><input type="checkbox" id="auto" ${d.procura_automatica ? 'checked' : ''}><span></span></label>
         <label>Eletrónica de quanto em quanto</label><select id="iE">${[30, 60, 90, 120, 180, 360].map(m => `<option value="${m}" ${m == d.intervalo_eletronica_min ? 'selected' : ''}>${m < 60 ? m + ' min' : m / 60 + ' h'}</option>`).join('')}</select>
         <label>Roupa de quanto em quanto</label><select id="iM">${[60, 120, 180, 360, 720, 1440].map(m => `<option value="${m}" ${m == d.intervalo_moda_min ? 'selected' : ''}>${m / 60} h</option>`).join('')}</select>
+        <label>Ronda rápida de quanto em quanto</label><select id="iR">${[0, 10, 15, 20, 30].map(m => `<option value="${m}" ${m == d.intervalo_rapida_min ? 'selected' : ''}>${m ? m + ' min' : 'Desligada'}</option>`).join('')}</select>
+        <div class="ajuda">Entre as procuras completas, lê só promoções, outlets, gráficas, portáteis, Apple e PlayStation. Nunca lê a Amazon, para não a bloquear.</div>
+        <label>Lojas ao mesmo tempo</label><select id="par">${[1, 2, 3, 4, 5, 6].map(m => `<option ${m == d.lojas_em_paralelo ? 'selected' : ''}>${m}</option>`).join('')}</select>
+        <div class="ajuda">Mais lojas = procura mais depressa, mas o computador trabalha mais. Se ficar lento, baixe para 2 ou 1.</div>
         ${d.windows ? `<label>Arrancar com o Windows</label><label class="interruptor"><input type="checkbox" id="arr" ${d.arranque_windows ? 'checked' : ''}><span></span></label>
         <div class="ajuda">Liga o Caça-Preços em segundo plano quando o computador arranca (sem abrir janela).</div>` : ''}</div>
       <h2>Avisos</h2><div class="painel form">
+        <label>Só os erros fazem som</label><label class="interruptor"><input type="checkbox" id="som" ${d.so_erros_tocam ? 'checked' : ''}><span></span></label>
+        <div class="ajuda">Possíveis erros tocam; desejos, promoções e resumos chegam em silêncio.</div>
+        <label>Comunidades de promoções</label><label class="interruptor"><input type="checkbox" id="com" ${d.comunidades ? 'checked' : ''}><span></span></label>
+        <div class="ajuda">Avisa quando alguém publica um erro de preço, ou um dos seus desejos, no Chollometro ou no Blogdechollos (Espanha).</div>
         <label>Resumo de promoções</label><label class="interruptor"><input type="checkbox" id="promo" ${d.avisar_promocoes ? 'checked' : ''}><span></span></label>
         <label>Nota mínima das promoções</label><input id="nota" type="number" min="0" max="100" value="${d.pontuacao_minima_promocao}" style="width:100px">
         <div class="ajuda">Promoções abaixo desta nota (0–100) não são enviadas. Suba para receber menos.</div>
         <label>Mensagem diária "ativo"</label><label class="interruptor"><input type="checkbox" id="vida" ${d.sinal_de_vida_diario ? 'checked' : ''}><span></span></label>
         <label>Confirmar na página</label><label class="interruptor"><input type="checkbox" id="conf" ${d.confirmar_na_pagina ? 'checked' : ''}><span></span></label>
         <div class="ajuda">Antes de avisar, abre a página do produto e confirma o preço, o stock e o "mínimo dos últimos 30 dias" que a loja mostra. Tira os falsos alarmes.</div>
-        <label>Resumo semanal (domingo)</label><div><label class="interruptor"><input type="checkbox" id="sem" ${d.resumo_semanal ? 'checked' : ''}><span></span></label>
+        <label>Resumo semanal (domingo)</label><div style="display:flex;align-items:center"><label class="interruptor"><input type="checkbox" id="sem" ${d.resumo_semanal ? 'checked' : ''}><span></span></label>
           <button class="btn sec" id="semAgora" style="margin-left:10px">Enviar agora</button></div></div>
       <h2>Cópias de segurança</h2><div class="painel form">
         <label>Cópia diária</label><label class="interruptor"><input type="checkbox" id="cop" ${d.copias_seguranca ? 'checked' : ''}><span></span></label>
@@ -378,7 +388,8 @@ const VISTAS = {
       const novo = {telegram_chat_id: $('#chat').value, procura_automatica: $('#auto').checked, intervalo_eletronica_min: +$('#iE').value,
         intervalo_moda_min: +$('#iM').value, avisar_promocoes: $('#promo').checked, pontuacao_minima_promocao: +$('#nota').value,
         sinal_de_vida_diario: $('#vida').checked, genero: $('#gen').value, tamanhos: $('#tam').value,
-        confirmar_na_pagina: $('#conf').checked, resumo_semanal: $('#sem').checked, copias_seguranca: $('#cop').checked, pasta_copias: $('#pcop').value};
+        confirmar_na_pagina: $('#conf').checked, resumo_semanal: $('#sem').checked, copias_seguranca: $('#cop').checked, pasta_copias: $('#pcop').value,
+        intervalo_rapida_min: +$('#iR').value, lojas_em_paralelo: +$('#par').value, so_erros_tocam: $('#som').checked, comunidades: $('#com').checked};
       if ($('#tok').value.trim()) novo.telegram_bot_token = $('#tok').value.trim();
       if ($('#arr')) novo.arranque_windows = $('#arr').checked;
       try { await api('definicoes', novo); toast('Gravado'); VISTAS.definicoes(); } catch (e) { toast('Erro: ' + e.message); }

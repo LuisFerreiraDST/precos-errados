@@ -198,11 +198,11 @@ class BotTelegram:
             linhas = ["🟢 Caça-Preços a correr no computador"]
             a = e.get("a_procurar")
             if a:
-                linhas.append(f"A procurar {('eletrónica' if a['tipo'] == 'eletronica' else 'roupa')}: "
+                linhas.append(f"Em curso: {dict(eletronica='eletrónica', moda='roupa', rapida='ronda rápida')[a['tipo']]}, "
                               f"{a['feitas']}/{a['total']} categorias ({a['categoria']})")
             else:
                 linhas.append("Sem procura em curso.")
-            for t, nome in (("eletronica", "eletrónica"), ("moda", "roupa")):
+            for t, nome in (("eletronica", "eletrónica"), ("moda", "roupa"), ("rapida", "ronda rápida")):
                 p = self.motor.proxima(t)
                 if p:
                     linhas.append(f"Próxima de {nome}: {time.strftime('%H:%M', time.localtime(max(p, time.time())))}")
